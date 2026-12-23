@@ -13,7 +13,20 @@ const schema = z.object({
   EMAIL_FROM: z.string().optional(),
 });
 
-const parsed = schema.safeParse(process.env);
+/**
+ * APP_URL is the site's public address. When it isn't set on Vercel (e.g. preview deployments, whose
+ * address changes per branch), use the address Vercel gives this deployment: the branch URL for previews,
+ * the production domain for production.
+ */
+function vercelUrl(): string | undefined {
+  const host =
+    process.env.VERCEL_ENV === "production"
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+      : process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+  return host ? `https://${host}` : undefined;
+}
+
+const parsed = schema.safeParse({ ...process.env, APP_URL: process.env.APP_URL || vercelUrl() });
 if (!parsed.success) {
   const issues = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`).join("\n");
   throw new Error(`Invalid environment configuration:\n${issues}\nSee .env.example`);

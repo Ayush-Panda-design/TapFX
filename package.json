@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "db:up": "docker compose up -d --wait db",
-    "db:down": "docker compose stop db"
+    "db:down": "docker compose stop db",
+    "vercel-build": "tsx scripts/migrate.ts && next build"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
