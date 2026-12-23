@@ -11,6 +11,8 @@ const schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   /** Sender, e.g. "TapFX <no-reply@yourdomain.com>". Must be a domain verified with your email provider. */
   EMAIL_FROM: z.string().optional(),
+  /** Comma-separated emails that are admins. The only way to become one; removing an email takes effect at once. */
+  ADMIN_EMAILS: z.string().default(""),
 });
 
 /**

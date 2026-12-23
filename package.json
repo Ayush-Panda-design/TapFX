@@ -15,7 +15,8 @@
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose stop db",
     "vercel-build": "tsx scripts/migrate.ts && next build",
-    "booklet:pdf": "node scripts/booklet-pdf.mjs"
+    "booklet:pdf": "node scripts/booklet-pdf.mjs",
+    "admin:reset-2fa": "tsx --env-file=.env.local scripts/reset-admin-2fa.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

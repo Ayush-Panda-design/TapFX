@@ -8,13 +8,23 @@ export const users = pgTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  passwordHash: text("password_hash").notNull(),
-  /** Set when the user proves control of the inbox (verification link or completed password reset). */
+  /** What the account may do. "admin" also needs the email to be listed in ADMIN_EMAILS (see lib/roles.ts). */
+  role: text("role", { enum: ["admin", "client", "customer"] }).notNull().default("customer"),
+  /** E.164, e.g. +919876543210. Asked for right after the first login. */
+  contactNumber: text("contact_number"),
+  /** Admin second step (authenticator app). The secret only counts once totpEnabledAt is set. */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: ms("totp_enabled_at"),
+  /** Last accepted 30-second step, so a code can't be used twice. */
+  totpLastStep: ms("totp_last_step"),
+  /** Legacy: login is by emailed code now. Kept so the previous release can still be rolled back to. */
+  passwordHash: text("password_hash"),
+  /** Set when the user proves control of the inbox (first login with an emailed code). */
   emailVerifiedAt: ms("email_verified_at"),
   createdAt: ms("created_at").notNull().$defaultFn(now),
 });
 
-/** One-time email tokens. Only the SHA-256 of the token is stored, so a leaked DB cannot be used to take over accounts. */
+/** Legacy (verification and reset links), unused since login by code; kept for rollback. Only the SHA-256 of the token is stored, so a leaked DB cannot be used to take over accounts. */
 export const authTokens = pgTable(
   "auth_tokens",
   {
@@ -28,6 +38,24 @@ export const authTokens = pgTable(
   (t) => [index("auth_tokens_user_idx").on(t.userId, t.type)],
 );
 
+/**
+ * One row per "send me a code" request. The id is the SHA-256 of a cookie in the browser that asked, so a code
+ * only works there, and wrong guesses made elsewhere can't use up someone's attempts.
+ */
+export const loginCodes = pgTable(
+  "login_codes",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull(),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: ms("expires_at").notNull(),
+    usedAt: ms("used_at"),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [index("login_codes_expires_idx").on(t.expiresAt)],
+);
+
 /** Session ids are SHA-256 hashes of the cookie token, so a leaked DB cannot be used to hijack sessions. */
 export const sessions = pgTable(
   "sessions",
@@ -35,6 +63,8 @@ export const sessions = pgTable(
     id: text("id").primaryKey(),
     userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     expiresAt: ms("expires_at").notNull(),
+    /** When the admin second step was passed in this session. */
+    mfaAt: ms("mfa_at"),
     createdAt: ms("created_at").notNull().$defaultFn(now),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],

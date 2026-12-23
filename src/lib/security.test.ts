@@ -6,23 +6,48 @@ beforeAll(() => {
   vi.stubEnv("APP_URL", "https://qr.example.com");
   vi.stubEnv("IP_HASH_SALT", "test-salt-test-salt-test-salt-1234");
   vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("ADMIN_EMAILS", "boss@example.com, second@example.com");
 });
 
-describe("passwords (scrypt)", () => {
-  it("hashes with a random salt and verifies correctly", async () => {
-    const { hashPassword, verifyPassword } = await import("./password");
-    const a = await hashPassword("correct horse battery staple");
-    const b = await hashPassword("correct horse battery staple");
-    expect(a).not.toBe(b); // unique salt per hash
-    expect(a.startsWith("scrypt$")).toBe(true);
-    expect(await verifyPassword("correct horse battery staple", a)).toBe(true);
-    expect(await verifyPassword("wrong password", a)).toBe(false);
+describe("authenticator codes", () => {
+  it("matches the RFC 6238 test vectors", async () => {
+    const { base32Encode, totpAt } = await import("./totp");
+    const secret = base32Encode(Buffer.from("12345678901234567890"));
+    expect(secret).toBe("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+    for (const [seconds, code] of [[59, "287082"], [1111111109, "081804"], [1234567890, "005924"], [20000000000, "353130"]] as const) {
+      expect(totpAt(secret, Math.floor(seconds / 30))).toBe(code);
+    }
   });
 
-  it("rejects malformed stored hashes without throwing", async () => {
-    const { verifyPassword } = await import("./password");
-    expect(await verifyPassword("x", "")).toBe(false);
-    expect(await verifyPassword("x", "bcrypt$nope")).toBe(false);
+  it("allows one step of clock drift and nothing more", async () => {
+    const { matchTotp, newTotpSecret, totpAt } = await import("./totp");
+    const secret = newTotpSecret();
+    const now = 1_800_000_000_000;
+    const step = now / 30_000;
+    expect(matchTotp(secret, totpAt(secret, step), now)).toBe(step);
+    expect(matchTotp(secret, totpAt(secret, step - 1), now)).not.toBeNull();
+    expect(matchTotp(secret, totpAt(secret, step - 5), now)).toBeNull();
+    for (const bad of ["", "12345", "1234567", "abcdef"]) expect(matchTotp(secret, bad, now)).toBeNull();
+  });
+});
+
+describe("roles", () => {
+  it("only ADMIN_EMAILS makes an admin, whatever the database says", async () => {
+    const { effectiveRole } = await import("./roles");
+    expect(effectiveRole("Boss@Example.com", "customer")).toBe("admin");
+    expect(effectiveRole("other@example.com", "admin")).toBe("customer");
+    expect(effectiveRole("other@example.com", "client")).toBe("client");
+  });
+});
+
+describe("contact numbers", () => {
+  it("normalises to E.164 and rejects the rest", async () => {
+    const { normalizePhone } = await import("./phone");
+    for (const ok of ["9876543210", "98765 43210", "+91 98765-43210", "919876543210", "09876543210", "00919876543210"]) {
+      expect(normalizePhone(ok), ok).toBe("+919876543210");
+    }
+    expect(normalizePhone("+1 (415) 555-0100")).toBe("+14155550100");
+    for (const bad of ["", "12345", "1234567890", "+911234567890", "+91987654321", "hello", "+0123456789"]) expect(normalizePhone(bad), bad).toBeNull();
   });
 });
 

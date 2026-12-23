@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { env } from "@/lib/env";
 
 /**
+ * /admin and /client are not listed here on purpose: robots.txt is public. They need a login and are noindex.
  * Public pages are open to search engines. Private areas stay out of Google (guide page 2): accounts,
  * short links and anything that is not a public product page. Preview deployments are never indexed.
  */
@@ -14,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/dashboard", "/r/", "/qr-unavailable", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"],
+      disallow: ["/dashboard", "/r/", "/qr-unavailable", "/login", "/account"],
     },
     sitemap: `${base}/sitemap.xml`,
   };

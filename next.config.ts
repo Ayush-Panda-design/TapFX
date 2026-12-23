@@ -43,6 +43,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  /** Pages from the old password login. */
+  async redirects() {
+    return ["/signup", "/forgot-password", "/reset-password", "/verify-email"].map((source) => ({ source, destination: "/login", permanent: false }));
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

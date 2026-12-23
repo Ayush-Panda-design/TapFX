@@ -9,7 +9,7 @@ import { newId, newShortCode } from "@/lib/ids";
 import { LIMITS } from "@/lib/limits";
 import { rateLimit } from "@/lib/ratelimit";
 import { assertDestinationAllowed } from "@/lib/safe-url";
-import { requireUser } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 import { contentSchema } from "@/lib/qr/content";
 import { styleSchema } from "@/lib/qr/style";
 
@@ -24,7 +24,7 @@ const saveSchema = z.object({
 export type SaveResult = { error?: string; id?: string };
 
 export async function saveQr(input: unknown): Promise<SaveResult> {
-  const user = await requireUser();
+  const user = await requireRole("customer");
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid QR code" };
   const { id, name, kind, content, style } = parsed.data;
@@ -61,7 +61,6 @@ export async function saveQr(input: unknown): Promise<SaveResult> {
   }
 
   // ---- Create ----
-  if (kind === "dynamic" && !user.verified) return { error: "Confirm your email to create dynamic QR codes. Check your inbox for the link." };
   if (!(await rateLimit(`create:${user.id}`, LIMITS.createsPerHour, 60 * 60 * 1000)).ok) {
     return { error: "You're creating codes too quickly. Please try again in a bit." };
   }
@@ -102,7 +101,7 @@ export async function saveQr(input: unknown): Promise<SaveResult> {
 const idSchema = z.string().uuid();
 
 export async function setQrStatus(id: string, status: "active" | "paused") {
-  const user = await requireUser();
+  const user = await requireRole("customer");
   if (!idSchema.safeParse(id).success) return;
   await db
     .update(schema.qrCodes)
@@ -113,7 +112,7 @@ export async function setQrStatus(id: string, status: "active" | "paused") {
 }
 
 export async function deleteQr(id: string) {
-  const user = await requireUser();
+  const user = await requireRole("customer");
   if (!idSchema.safeParse(id).success) return;
   await db.delete(schema.qrCodes).where(and(eq(schema.qrCodes.id, id), eq(schema.qrCodes.userId, user.id)));
   revalidatePath("/dashboard");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { BRAND, CONTACT, LOGO } from "@/lib/brand";
+import { homeFor } from "@/lib/roles";
 import { getUser } from "@/lib/session";
 import { MobileMenu } from "./mobile-menu";
 import { ThemeToggle } from "./theme-toggle";
@@ -80,7 +81,7 @@ async function HeaderNav() {
     <div className="flex items-center gap-1.5">
       {user ? (
         <>
-          <LinkButton href="/dashboard" variant="ghost" className="px-3">
+          <LinkButton href={homeFor(user.role)} variant="ghost" className="px-3">
             My account
           </LinkButton>
           <form action={logout}>

@@ -5,7 +5,7 @@ import { db, schema } from "@/db";
 import { Card, LinkButton } from "@/components/ui";
 import { scanCountsForUser } from "@/lib/analytics";
 import { svgFor } from "@/lib/qr/resolve";
-import { requireUser } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Your QR codes" };
 
@@ -13,7 +13,7 @@ const fmt = new Intl.NumberFormat("en");
 const dataUri = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 export default async function DashboardPage() {
-  const user = await requireUser();
+  const user = await requireRole("customer");
   const [rows, counts] = await Promise.all([
     db.select().from(schema.qrCodes).where(eq(schema.qrCodes.userId, user.id)).orderBy(desc(schema.qrCodes.createdAt)),
     scanCountsForUser(user.id),

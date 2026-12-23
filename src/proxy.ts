@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Cheap, optimistic gate: visitors with no session cookie are sent to /login before any dashboard
- * code runs. This is NOT the security boundary: every page and action re-validates the session
- * against the database (requireUser).
+ * Cheap, optimistic gate: visitors with no session cookie are sent to /login before any private
+ * page runs. This is NOT the security boundary: every page and action re-validates the session
+ * against the database (requireUser / requireRole).
  */
 export function proxy(req: NextRequest) {
   if (!req.cookies.has("sid")) {
@@ -13,4 +13,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/dashboard/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/client/:path*", "/admin/:path*", "/account/:path*"] };
