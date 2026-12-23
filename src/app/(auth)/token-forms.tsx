@@ -11,7 +11,7 @@ export function ForgotForm({ action }: { action: Action }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <Card className="w-full max-w-md p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Reset your password</h1>
+      <h1 className="text-2xl">Reset your password</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">Enter your email and we&apos;ll send you a reset link.</p>
       <form action={formAction} className="mt-6 space-y-4">
         {state?.error && <Alert>{state.error}</Alert>}
@@ -36,7 +36,7 @@ export function ResetForm({ action, token }: { action: Action; token: string }) 
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <Card className="w-full max-w-md p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Choose a new password</h1>
+      <h1 className="text-2xl">Choose a new password</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">You&apos;ll be signed out on all devices.</p>
       <form action={formAction} className="mt-6 space-y-4">
         {state?.error && <Alert>{state.error}</Alert>}
@@ -56,7 +56,7 @@ export function ConfirmForm({ action, token }: { action: Action; token: string }
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <Card className="w-full max-w-md p-6 text-center sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Confirm your email</h1>
+      <h1 className="text-2xl">Confirm your email</h1>
       {state?.message ? (
         <>
           <div className="mt-4">

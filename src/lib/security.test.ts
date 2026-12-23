@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // env.ts validates process.env at import time, so provide values before importing modules that use it.
 beforeAll(() => {
-  vi.stubEnv("DATABASE_URL", "file:./data/test.db");
+  vi.stubEnv("DATABASE_URL", "postgres://test:test@localhost:5432/test");
   vi.stubEnv("APP_URL", "https://qr.example.com");
   vi.stubEnv("IP_HASH_SALT", "test-salt-test-salt-test-salt-1234");
   vi.stubEnv("NODE_ENV", "production");

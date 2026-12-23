@@ -2,8 +2,8 @@ import { z } from "zod";
 
 /** Validated once at boot: the app refuses to start with missing or weak configuration. */
 const schema = z.object({
-  DATABASE_URL: z.string().min(1),
-  DATABASE_AUTH_TOKEN: z.string().optional(),
+  /** PostgreSQL connection string: local Docker (see docker-compose.yml) or a hosted one such as Neon. */
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "DATABASE_URL must be a postgres:// connection string"),
   APP_URL: z.string().url(),
   IP_HASH_SALT: z.string().min(16, "IP_HASH_SALT must be at least 16 characters"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

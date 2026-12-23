@@ -1,7 +1,25 @@
-/** Single source of truth for branding. Change the name/tagline here and it updates everywhere. */
+/**
+ * Single source of truth for branding, from the TapFX Web Development Guide (page 3).
+ * Use these strings exactly: the brand name is always "TapFX" (capital T, F and X).
+ */
 export const BRAND = {
   name: "TapFX",
-  tagline: "QR codes people actually want to scan",
-  description:
-    "Create beautiful QR codes, change where they point after printing, and see who scans them. Free to start, no credit card.",
+  /** The logo tagline. */
+  tagline: "One Tap. Endless Possibilities.",
+  /** The home page headline. */
+  headline: "Create yourself digitally unique with us",
+  description: "NFC tap + QR cards for you and your business.",
+  domain: "www.tapfx.in",
+  /** Printed on custom (Magic) cards and shown on multi-link pages. */
+  poweredBy: "Powered by TapFX",
+} as const;
+
+/**
+ * Logo files, prepared from the supplied artwork. Never retype, stretch, recolour or add effects.
+ * "on-light" files are for light backgrounds, "on-dark" files for dark backgrounds.
+ * Replace these with the original vector (SVG) files when they are available.
+ */
+export const LOGO = {
+  full: { onLight: "/brand/logo-on-light.png", onDark: "/brand/logo-on-dark.png", width: 1200, height: 330 },
+  icon: { onLight: "/brand/icon-on-light.png", onDark: "/brand/icon-on-dark.png", width: 500, height: 462 },
 } as const;

@@ -82,7 +82,7 @@ export function AnalyticsPanel({ data, basePath }: { data: Analytics; basePath: 
   return (
     <section aria-labelledby="analytics-h" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="analytics-h" className="text-xl font-semibold tracking-tight">
+        <h2 id="analytics-h" className="text-xl">
           Scan analytics
         </h2>
         <nav aria-label="Date range" className="flex rounded-xl border border-border bg-card p-1 text-sm">

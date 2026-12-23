@@ -24,7 +24,7 @@ export async function createToken(userId: string, type: TokenType): Promise<stri
 export async function consumeToken(token: string, type: TokenType): Promise<string | null> {
   if (!TOKEN_RE.test(token)) return null;
   const now = Date.now();
-  const rows = await db.all<{ user_id: string }>(sql`
+  const rows = await db.execute<{ user_id: string }>(sql`
     UPDATE auth_tokens SET used_at = ${now}
     WHERE id = ${hash(token)} AND type = ${type} AND used_at IS NULL AND expires_at > ${now}
     RETURNING user_id
@@ -36,11 +36,11 @@ export async function consumeToken(token: string, type: TokenType): Promise<stri
 export async function peekToken(token: string, type: TokenType): Promise<boolean> {
   await connection(); // expiry depends on the current time: never evaluate during prerender
   if (!TOKEN_RE.test(token)) return false;
-  const row = await db
+  const [row] = await db
     .select({ usedAt: schema.authTokens.usedAt, expiresAt: schema.authTokens.expiresAt })
     .from(schema.authTokens)
     .where(and(eq(schema.authTokens.id, hash(token)), eq(schema.authTokens.type, type)))
-    .get();
+    .limit(1);
   return !!row && row.usedAt === null && row.expiresAt > Date.now();
 }
 

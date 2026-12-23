@@ -8,7 +8,7 @@ export function DangerZone({ id, status, dynamic }: { id: string; status: "activ
   const [pending, start] = useTransition();
   return (
     <Card className="p-5">
-      <h2 className="text-lg font-semibold tracking-tight">Manage</h2>
+      <h2 className="text-lg">Manage</h2>
       <div className="mt-4 flex flex-wrap gap-3">
         {dynamic && (
           <Button variant="secondary" disabled={pending} onClick={() => start(() => setQrStatus(id, status === "active" ? "paused" : "active"))}>

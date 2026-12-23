@@ -24,11 +24,11 @@ export default async function QrDetailPage({ params, searchParams }: PageProps<"
   if (!UUID.test(id)) notFound();
 
   // Owner-scoped: another user's id returns "not found", never their data.
-  const qr = await db
+  const [qr] = await db
     .select()
     .from(schema.qrCodes)
     .where(and(eq(schema.qrCodes.id, id), eq(schema.qrCodes.userId, user.id)))
-    .get();
+    .limit(1);
   if (!qr) notFound();
 
   const sp = await searchParams;
@@ -42,7 +42,7 @@ export default async function QrDetailPage({ params, searchParams }: PageProps<"
         <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">
           ← All QR codes
         </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{qr.name}</h1>
+        <h1 className="mt-2 text-3xl">{qr.name}</h1>
         {dynamic && qr.shortCode && (
           <p className="mt-1 text-sm text-muted-foreground">
             Short link: <span className="font-mono">{shortUrlFor(qr.shortCode)}</span>

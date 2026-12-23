@@ -11,7 +11,7 @@ async function Message({ searchParams }: { searchParams: PageProps<"/qr-unavaila
   const paused = reason === "paused";
   return (
     <Card className="max-w-md p-8 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">{paused ? "This QR code is paused" : "This QR code doesn't exist"}</h1>
+      <h1 className="text-2xl">{paused ? "This QR code is paused" : "This QR code doesn't exist"}</h1>
       <p className="mt-2 text-muted-foreground">
         {paused
           ? "The owner has temporarily turned this code off. Please check back later."

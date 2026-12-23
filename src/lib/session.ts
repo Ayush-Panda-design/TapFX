@@ -46,12 +46,12 @@ export async function getUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const id = hashToken(token);
-  const row = await db
+  const [row] = await db
     .select({ expiresAt: schema.sessions.expiresAt, userId: schema.users.id, email: schema.users.email, name: schema.users.name, verifiedAt: schema.users.emailVerifiedAt })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
     .where(and(eq(schema.sessions.id, id), gt(schema.sessions.expiresAt, Date.now())))
-    .get();
+    .limit(1);
   if (!row) return null;
 
   // Sliding expiry: extend active sessions. (Cookie is only re-set inside actions/route handlers.)

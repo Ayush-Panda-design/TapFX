@@ -8,11 +8,11 @@ import { db } from "@/db";
 export async function rateLimit(key: string, limit: number, windowMs: number): Promise<{ ok: boolean; remaining: number }> {
   const now = Date.now();
   const cutoff = now - windowMs;
-  const rows = await db.all<{ count: number }>(sql`
+  const rows = await db.execute<{ count: number }>(sql`
     INSERT INTO rate_limits (key, window_start, count) VALUES (${key}, ${now}, 1)
     ON CONFLICT(key) DO UPDATE SET
-      count = CASE WHEN window_start <= ${cutoff} THEN 1 ELSE count + 1 END,
-      window_start = CASE WHEN window_start <= ${cutoff} THEN ${now} ELSE window_start END
+      count = CASE WHEN rate_limits.window_start <= ${cutoff} THEN 1 ELSE rate_limits.count + 1 END,
+      window_start = CASE WHEN rate_limits.window_start <= ${cutoff} THEN ${now} ELSE rate_limits.window_start END
     RETURNING count
   `);
   const count = Number(rows[0]?.count ?? 1);
@@ -21,5 +21,5 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
 
 /** Opportunistic cleanup so the table never grows unbounded. */
 export async function pruneRateLimits(olderThanMs = 24 * 60 * 60 * 1000) {
-  await db.run(sql`DELETE FROM rate_limits WHERE window_start < ${Date.now() - olderThanMs}`);
+  await db.execute(sql`DELETE FROM rate_limits WHERE window_start < ${Date.now() - olderThanMs}`);
 }

@@ -43,11 +43,11 @@ export async function saveQr(input: unknown): Promise<SaveResult> {
 
   // ---- Update (ownership enforced in the WHERE clause) ----
   if (id) {
-    const existing = await db
+    const [existing] = await db
       .select()
       .from(schema.qrCodes)
       .where(and(eq(schema.qrCodes.id, id), eq(schema.qrCodes.userId, user.id)))
-      .get();
+      .limit(1);
     if (!existing) return { error: "QR code not found" };
     // Kind and content type are fixed at creation: a printed code must keep meaning the same kind of thing.
     if (existing.kind !== kind || existing.contentType !== content.type) return { error: "The type of a saved QR code can't be changed" };

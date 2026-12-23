@@ -441,7 +441,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 
 function Step({ n, title }: { n: number; title: string }) {
   return (
-    <h2 className="flex items-center gap-3 text-lg font-semibold tracking-tight">
+    <h2 className="flex items-center gap-3 text-lg">
       <span className="grid size-7 place-items-center rounded-full bg-primary text-sm text-primary-foreground">{n}</span>
       {title}
     </h2>

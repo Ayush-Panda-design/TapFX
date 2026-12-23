@@ -2,63 +2,74 @@
 
 /* Design tokens: every colour in the UI comes from here, so rebranding is a one-file change. */
 :root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
+  /* TapFX brand colours (guide, page 3) */
+  --tap-black: #000000;
+  --electric-blue: #0047ff;
+  --sky-blue: #00a3ff;
+  --deep-blue: #010c88;
+  --mist: #eef3ff;
+  /* Brand gradient: deep blue (start) to sky blue (end) */
+  --brand-gradient: linear-gradient(120deg, var(--deep-blue), var(--electric-blue) 55%, var(--sky-blue));
+
+  --background: #ffffff;
+  --foreground: #000000;
   --card: #ffffff;
-  --muted: #f3f2f0;
-  --muted-foreground: #6b6560;
-  --border: #e7e5e2;
-  --primary: #5b3df5;
-  --primary-hover: #4a2ee0;
+  --muted: #eef3ff;
+  --muted-foreground: #4a5170;
+  --border: #d6dff7;
+  --primary: #0047ff;
+  --primary-hover: #010c88;
   --primary-foreground: #ffffff;
-  --primary-soft: #efecff;
+  --primary-soft: #e3ebff;
   --danger: #dc2626;
   --danger-soft: #fef2f2;
   --success: #16a34a;
   --success-soft: #f0fdf4;
-  --ring: #5b3df5;
+  --ring: #0047ff;
 }
 
 /* Theme: follows the OS unless the user picked one (html[data-theme] is set by the toggle / boot script). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #0c0b0a;
-    --foreground: #f5f4f2;
-    --card: #161412;
-    --muted: #1f1c1a;
-    --muted-foreground: #a8a29c;
-    --border: #2b2724;
-    --primary: #8b74ff;
-    --primary-hover: #a08cff;
-    --primary-foreground: #0c0b0a;
-    --primary-soft: #231d45;
+    --background: #000000;
+    --foreground: #ffffff;
+    --card: #0a0f2e;
+    --muted: #0f1640;
+    --muted-foreground: #a9b3d6;
+    --border: #1e2860;
+    --primary: #2e6bff;
+    --primary-hover: #0047ff;
+    --primary-foreground: #ffffff;
+    --primary-soft: #0a1a55;
     --danger: #f87171;
     --danger-soft: #2a1414;
     --success: #4ade80;
     --success-soft: #11230f;
-    --ring: #8b74ff;
+    --ring: #4d82ff;
     color-scheme: dark;
   }
   :root:not([data-theme="light"]) .theme-sun { display: inline; }
   :root:not([data-theme="light"]) .theme-moon { display: none; }
+  :root:not([data-theme="light"]) .logo-on-dark { display: block; }
+  :root:not([data-theme="light"]) .logo-on-light { display: none; }
 }
 
 :root[data-theme="dark"] {
-  --background: #0c0b0a;
-  --foreground: #f5f4f2;
-  --card: #161412;
-  --muted: #1f1c1a;
-  --muted-foreground: #a8a29c;
-  --border: #2b2724;
-  --primary: #8b74ff;
-  --primary-hover: #a08cff;
-  --primary-foreground: #0c0b0a;
-  --primary-soft: #231d45;
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #0a0f2e;
+  --muted: #0f1640;
+  --muted-foreground: #a9b3d6;
+  --border: #1e2860;
+  --primary: #2e6bff;
+  --primary-hover: #0047ff;
+  --primary-foreground: #ffffff;
+  --primary-soft: #0a1a55;
   --danger: #f87171;
   --danger-soft: #2a1414;
   --success: #4ade80;
   --success-soft: #11230f;
-  --ring: #8b74ff;
+  --ring: #4d82ff;
   color-scheme: dark;
 }
 
@@ -69,6 +80,13 @@
 :root[data-theme="dark"] .theme-moon { display: none; }
 :root[data-theme="light"] .theme-sun { display: none; }
 :root[data-theme="light"] .theme-moon { display: inline; }
+
+/* Logo variants: the "on-dark" artwork shows only on the dark theme. */
+.logo-on-dark { display: none; }
+:root[data-theme="dark"] .logo-on-dark { display: block; }
+:root[data-theme="dark"] .logo-on-light { display: none; }
+:root[data-theme="light"] .logo-on-dark { display: none; }
+:root[data-theme="light"] .logo-on-light { display: block; }
 
 @theme inline {
   --color-background: var(--background);
@@ -86,8 +104,13 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-electric-blue: var(--electric-blue);
+  --color-sky-blue: var(--sky-blue);
+  --color-deep-blue: var(--deep-blue);
+  --color-mist: var(--mist);
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), var(--font-poppins), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius-card: 1rem;
 }
 
@@ -99,6 +122,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+/* Headlines: Montserrat ExtraBold Italic. Text and buttons: Poppins (guide, page 3). */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+  }
+}
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+}
+.bg-brand-gradient {
+  background-image: var(--brand-gradient);
 }
 
 :focus-visible {

@@ -1,20 +1,30 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/(auth)/actions";
-import { BRAND } from "@/lib/brand";
+import { BRAND, LOGO } from "@/lib/brand";
 import { getUser } from "@/lib/session";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, LinkButton } from "./ui";
 
+/**
+ * The supplied logo artwork, never retyped or recoloured. Full logo from the `sm` breakpoint up; the icon
+ * alone on small screens (guide: "on small spaces use the icon only"). The CSS in globals.css shows the
+ * on-light or on-dark file to match the theme.
+ */
 export function Logo() {
+  const full = LOGO.full;
+  const icon = LOGO.icon;
   return (
-    <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-      <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <svg viewBox="0 0 24 24" className="size-5" fill="currentColor">
-          <path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm8-2h3v3h-3v-3Zm5 0h3v3h-3v-3Zm-5 5h3v3h-3v-3Zm5 0h3v3h-3v-3Z" />
-        </svg>
+    <Link href="/" aria-label={`${BRAND.name} home`} className="flex shrink-0 items-center rounded-md py-1">
+      <span className="hidden sm:block">
+        <Image src={full.onLight} alt="" width={full.width} height={full.height} loading="eager" className="logo-on-light h-10 w-auto" />
+        <Image src={full.onDark} alt="" width={full.width} height={full.height} loading="eager" className="logo-on-dark h-10 w-auto" />
       </span>
-      <span className="text-lg">{BRAND.name}</span>
+      <span className="sm:hidden">
+        <Image src={icon.onLight} alt="" width={icon.width} height={icon.height} loading="eager" className="logo-on-light h-9 w-auto" />
+        <Image src={icon.onDark} alt="" width={icon.width} height={icon.height} loading="eager" className="logo-on-dark h-9 w-auto" />
+      </span>
     </Link>
   );
 }

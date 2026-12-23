@@ -18,11 +18,11 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/r/[code]">) {
   const { code } = await ctx.params;
   if (!SHORT_CODE_RE.test(code)) return unavailable("notfound");
 
-  const qr = await db
+  const [qr] = await db
     .select({ id: schema.qrCodes.id, destination: schema.qrCodes.destination, status: schema.qrCodes.status })
     .from(schema.qrCodes)
     .where(eq(schema.qrCodes.shortCode, code))
-    .get();
+    .limit(1);
 
   if (!qr || !qr.destination) return unavailable("notfound");
   if (qr.status === "paused") return unavailable("paused");
@@ -47,6 +47,6 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/r/[code]">) {
 export async function HEAD(req: NextRequest, ctx: RouteContext<"/r/[code]">) {
   const { code } = await ctx.params;
   if (!SHORT_CODE_RE.test(code)) return new NextResponse(null, { status: 404, headers: NO_STORE });
-  const qr = await db.select({ d: schema.qrCodes.destination }).from(schema.qrCodes).where(eq(schema.qrCodes.shortCode, code)).get();
+  const [qr] = await db.select({ d: schema.qrCodes.destination }).from(schema.qrCodes).where(eq(schema.qrCodes.shortCode, code)).limit(1);
   return new NextResponse(null, { status: qr?.d ? 302 : 404, headers: NO_STORE });
 }

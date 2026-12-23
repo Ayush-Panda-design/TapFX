@@ -23,7 +23,7 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Your QR codes</h1>
+          <h1 className="text-3xl">Your QR codes</h1>
           <p className="mt-1 text-muted-foreground">Hi {user.name.split(" ")[0]}, here&apos;s everything you&apos;ve created.</p>
         </div>
         <LinkButton href="/dashboard/new">+ New QR code</LinkButton>
@@ -31,7 +31,7 @@ export default async function DashboardPage() {
 
       {rows.length === 0 ? (
         <Card className="p-10 text-center">
-          <h2 className="text-lg font-semibold">No QR codes yet</h2>
+          <h2 className="text-lg">No QR codes yet</h2>
           <p className="mx-auto mt-1 max-w-sm text-muted-foreground">Create your first one in under a minute. Dynamic codes let you change the link later and track scans.</p>
           <div className="mt-5">
             <LinkButton href="/dashboard/new">Create your first QR code</LinkButton>

@@ -1,0 +1,23 @@
+# Local development database. Start it with `npm run db:up` (needs Docker Desktop running).
+# The test and live sites use a hosted PostgreSQL (e.g. Neon) instead: only DATABASE_URL changes.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: tapfx-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tapfx
+      POSTGRES_PASSWORD: tapfx
+      POSTGRES_DB: tapfx
+    ports:
+      - "5433:5432"
+    volumes:
+      - tapfx-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tapfx -d tapfx"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  tapfx-db:

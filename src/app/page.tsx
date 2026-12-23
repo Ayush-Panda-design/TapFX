@@ -26,7 +26,7 @@ export default function Home() {
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 pb-10 pt-12 sm:px-6 sm:pt-16">
           <div className="max-w-2xl">
-            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">{BRAND.tagline}</h1>
+            <h1 className="text-balance text-4xl leading-tight sm:text-5xl">{BRAND.headline}</h1>
             <p className="mt-4 text-lg text-muted-foreground">{BRAND.description}</p>
           </div>
         </section>
@@ -39,7 +39,7 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:px-6 md:grid-cols-3">
             {FEATURES.map((f) => (
               <Card key={f.title} className="p-6">
-                <h2 className="text-lg font-semibold tracking-tight">{f.title}</h2>
+                <h2 className="text-lg">{f.title}</h2>
                 <p className="mt-2 text-muted-foreground">{f.text}</p>
               </Card>
             ))}

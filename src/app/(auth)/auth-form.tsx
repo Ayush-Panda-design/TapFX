@@ -19,7 +19,7 @@ export function AuthForm({
 
   return (
     <Card className="w-full max-w-md p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">{signup ? "Create your account" : "Welcome back"}</h1>
+      <h1 className="text-2xl">{signup ? "Create your account" : "Welcome back"}</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
         {signup ? "Free forever for the essentials. No credit card." : "Sign in to manage your QR codes."}
       </p>

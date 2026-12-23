@@ -38,7 +38,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   }
 
   const { name, email: addr, password } = parsed.data;
-  const exists = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, addr)).get();
+  const [exists] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, addr)).limit(1);
   if (exists) return { error: "An account with this email already exists. Try signing in." };
 
   const id = newId();
@@ -69,7 +69,7 @@ export async function requestPasswordReset(_prev: MessageState, formData: FormDa
   ]);
   if (!byIp.ok || !byEmail.ok) return { error: "Too many requests. Please try again later." };
 
-  const user = await db.select({ id: schema.users.id, email: schema.users.email }).from(schema.users).where(eq(schema.users.email, addr)).get();
+  const [user] = await db.select({ id: schema.users.id, email: schema.users.email }).from(schema.users).where(eq(schema.users.email, addr)).limit(1);
   if (user) await sendResetEmail(user);
   return { message: "If an account exists for that email, we've sent a link to reset your password." };
 }
@@ -124,7 +124,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   ]);
   if (!byIp.ok || !byEmail.ok) return { error: "Too many attempts. Please wait a few minutes and try again." };
 
-  const user = await db.select().from(schema.users).where(eq(schema.users.email, addr)).get();
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, addr)).limit(1);
   // Always burn a password hash so response time does not reveal whether the email exists.
   const valid = user ? await verifyPassword(password, user.passwordHash) : await dummyVerify(password);
   if (!user || !valid) return { error: "Incorrect email or password" };

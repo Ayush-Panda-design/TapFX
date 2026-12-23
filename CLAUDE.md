@@ -2,10 +2,11 @@
 
 # Project: TapFX (dynamic QR code SaaS)
 
-Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/libSQL (SQLite). See README.md for architecture.
+Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/PostgreSQL. See README.md for architecture.
 
 ## Commands
 - `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`
+- Local database: `npm run db:up` (Docker, port 5433) before `npm run dev`
 - After editing `src/db/schema.ts`: `npm run db:generate` then `npm run db:migrate`
 - Use **npm** (pnpm cannot create symlinks on this Windows setup).
 

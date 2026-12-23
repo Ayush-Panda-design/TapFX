@@ -15,12 +15,13 @@ A full-stack QR code SaaS (brand name and tagline live in `src/lib/brand.ts`).
 
 ## Run it locally
 
-Requires Node 20+ (tested on Node 24).
+Requires Node 20+ (tested on Node 24) and Docker Desktop (for the local PostgreSQL database).
 
 ```powershell
 npm install
+npm run db:up                     # starts PostgreSQL in Docker on port 5433
 copy .env.example .env.local      # then edit IP_HASH_SALT to a long random string
-npm run db:migrate                # creates data/app.db
+npm run db:migrate                # creates the tables
 npm run dev                       # http://localhost:3000
 ```
 
@@ -31,6 +32,7 @@ npm run dev                       # http://localhost:3000
 | `npm run typecheck`, `npm run lint` | Static checks |
 | `npm run db:generate` | Create a migration after editing `src/db/schema.ts` |
 | `npm run db:migrate` | Apply migrations (uses `DATABASE_URL`) |
+| `npm run db:up` / `db:down` | Start / stop the local PostgreSQL container |
 
 ## Architecture
 
@@ -46,7 +48,7 @@ src/
   components/qr/          designer UI (live preview, scan check, export)
   lib/qr/                 pure QR engine: content payloads, renderer, styles (shared client + server)
   lib/                    session, password (scrypt), rate limiter, analytics, UA parser, safe-url
-  db/                     Drizzle schema + client (SQLite/libSQL)
+  db/                     Drizzle schema + client (PostgreSQL)
 ```
 
 Design decisions worth knowing:
@@ -54,7 +56,7 @@ Design decisions worth knowing:
 - **The QR renderer is one pure function** (`renderSvg`), so the preview, the download and the dashboard thumbnails are always identical.
 - **Redirects are 302 + `no-store`** so edits apply instantly and browsers never cache a stale destination. Scan logging runs in `after()` and can never delay or break a redirect.
 - **Cache Components is enabled** (Next 16). Anything reading cookies or the database sits under `<Suspense>`; session checks call `connection()`.
-- **SQLite via libSQL**: a local file in development; the same code runs on Turso with only env changes.
+- **PostgreSQL via Drizzle**: Docker locally; a hosted database (e.g. Neon) for the test and live sites, with only `DATABASE_URL` changing. Timestamps are stored as epoch milliseconds.
 
 ## Security (implemented)
 
@@ -70,7 +72,7 @@ Design decisions worth knowing:
 
 ## Deploying for free
 
-1. **Database (Turso free tier)**: create a database, then set `DATABASE_URL=libsql://...` and `DATABASE_AUTH_TOKEN=...`. Run `npm run db:migrate` once against it.
+1. **Database (Neon or any PostgreSQL)**: create a database (one for the test site, one for the live site), set `DATABASE_URL=postgresql://...?sslmode=require`, and run `npm run db:migrate` once against it.
 2. **Hosting**: deploy to Vercel (set `APP_URL` to your real URL and a strong `IP_HASH_SALT`). **Vercel's free Hobby plan is for non-commercial use only**: if this is a commercial product, use a paid plan or another host.
 3. Point a short custom domain at it for nicer short links, and set `APP_URL` to it.
 
