@@ -15,6 +15,21 @@ export const BRAND = {
 } as const;
 
 /**
+ * Contact details shown on the Contact page, the footer and the policy pages. Leave a value empty to hide
+ * it. TODO before launch: fill these in. Payment gateways (Razorpay) require a contact email, phone and
+ * address on the website.
+ */
+export const CONTACT: { legalName: string; email: string; phone: string; whatsapp: string; address: string } = {
+  /** Registered business or owner name, used in the policy pages. */
+  legalName: "TapFX",
+  email: "",
+  phone: "",
+  /** WhatsApp number with country code and no spaces, e.g. "919876543210". */
+  whatsapp: "",
+  address: "",
+} as const;
+
+/**
  * Logo files, prepared from the supplied artwork. Never retype, stretch, recolour or add effects.
  * "on-light" files are for light backgrounds, "on-dark" files for dark backgrounds.
  * Replace these with the original vector (SVG) files when they are available.

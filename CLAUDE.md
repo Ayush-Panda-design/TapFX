@@ -16,6 +16,9 @@ Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/P
 - **Every query touching user data must be scoped by `user_id`.** Never trust client input: re-validate with Zod in Server Actions.
 - Colours that reach SVG must pass `hexColor`; logos must be `data:` URIs. Never interpolate raw user strings into SVG.
 - QR engine changes (`src/lib/qr/`) must keep `npm test` green: tests render each design and decode it with ZXing. Do not add a design that fails the decode tests (a heart-shaped finder pupil was removed for this reason).
-- Branding lives in `src/lib/brand.ts`; colours in `src/app/globals.css` tokens only.
+- Branding and contact details live in `src/lib/brand.ts`; colours in `src/app/globals.css` tokens only.
+- Products, prices and card features live in `src/lib/catalog.ts` until the admin panel exists. Product photos are in `public/products/`.
+- Public pages are retail only: never link or mention the client area or bulk card tools on them (guide page 2).
+- After changing products or prices, regenerate the booklet PDF: `npm run dev`, then `npm run booklet:pdf`.
 - No payments yet; limits are in `src/lib/limits.ts`.
 - Do not commit `.env.local` or `data/`.

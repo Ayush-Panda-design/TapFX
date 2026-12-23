@@ -2,8 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/(auth)/actions";
-import { BRAND, LOGO } from "@/lib/brand";
+import { BRAND, CONTACT, LOGO } from "@/lib/brand";
 import { getUser } from "@/lib/session";
+import { MobileMenu } from "./mobile-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, LinkButton } from "./ui";
 
@@ -29,18 +30,42 @@ export function Logo() {
   );
 }
 
+/** Main menu (guide page 7). Private areas (client tools, bulk cards) are never linked from public pages. */
+export const NAV_LINKS = [
+  { href: "/", label: "Home" },
+  { href: "/cards", label: "TapFX Cards" },
+  { href: "/booklet", label: "Booklet" },
+  { href: "/digital-menu", label: "Digital menu" },
+  { href: "/business-card", label: "Business card" },
+  { href: "/vehicle-card", label: "Vehicle card" },
+];
+
 /**
- * The header reads the session cookie (request-time data), so it renders inside <Suspense>.
+ * The account buttons read the session cookie (request-time data), so they render inside <Suspense>.
  * The rest of every page can still be prerendered as a static shell.
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Logo />
+    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex items-center gap-1">
+          <MobileMenu links={NAV_LINKS} />
+          <Logo />
+        </div>
+        <nav aria-label="Main" className="hidden lg:block">
+          <ul className="flex items-center gap-0.5 text-sm font-medium">
+            {NAV_LINKS.slice(1).map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="rounded-lg px-2.5 py-2 text-foreground/80 hover:bg-muted hover:text-foreground">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          <Suspense fallback={<div className="h-10 w-48" aria-hidden />}>
+          <Suspense fallback={<div className="h-10 w-36" aria-hidden />}>
             <HeaderNav />
           </Suspense>
         </div>
@@ -52,42 +77,96 @@ export function SiteHeader() {
 async function HeaderNav() {
   const user = await getUser();
   return (
-    <nav className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       {user ? (
         <>
-          <LinkButton href="/dashboard" variant="ghost">
-            Dashboard
+          <LinkButton href="/dashboard" variant="ghost" className="px-3">
+            My account
           </LinkButton>
           <form action={logout}>
-            <Button variant="secondary" type="submit">
+            <Button variant="secondary" type="submit" className="px-3">
               Sign out
             </Button>
           </form>
         </>
       ) : (
         <>
-          <LinkButton href="/login" variant="ghost">
-            Sign in
+          <LinkButton href="/login" variant="ghost" className="px-3">
+            Login
           </LinkButton>
-          <LinkButton href="/signup">Get started free</LinkButton>
+          <LinkButton href="/order" className="px-3">
+            Order
+          </LinkButton>
         </>
       )}
-    </nav>
+    </div>
   );
 }
 
+const FOOTER_COLUMNS = [
+  {
+    title: "Products",
+    links: [
+      { href: "/cards", label: "TapFX Cards" },
+      { href: "/digital-menu", label: "Digital menu" },
+      { href: "/business-card", label: "Business card" },
+      { href: "/vehicle-card", label: "Vehicle card" },
+      { href: "/booklet", label: "TapFX Booklet" },
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      { href: "/order", label: "Order" },
+      { href: "/contact", label: "Contact us" },
+      { href: "/qr-code-generator", label: "Free QR code generator" },
+      { href: "/report", label: "Report abuse" },
+    ],
+  },
+  {
+    title: "Policies",
+    links: [
+      { href: "/privacy", label: "Privacy policy" },
+      { href: "/terms", label: "Terms and conditions" },
+      { href: "/refund-policy", label: "Cancellation and refunds" },
+      { href: "/shipping-policy", label: "Shipping and delivery" },
+    ],
+  },
+];
+
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border/70">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p>
-          © {BRAND.name}. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+    <footer className="mt-auto border-t border-border/70 bg-muted/40">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div>
+          <p className="font-display text-lg">{BRAND.name}</p>
+          <p className="mt-1 text-muted-foreground">{BRAND.tagline}</p>
+          <p className="mt-3 text-muted-foreground">{BRAND.description}</p>
+          {CONTACT.email && (
+            <a href={`mailto:${CONTACT.email}`} className="mt-3 block text-primary hover:underline">
+              {CONTACT.email}
+            </a>
+          )}
+        </div>
+        {FOOTER_COLUMNS.map((col) => (
+          <nav key={col.title} aria-label={col.title}>
+            <p className="font-semibold">{col.title}</p>
+            <ul className="mt-3 space-y-2">
+              {col.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="text-muted-foreground hover:text-foreground">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="border-t border-border/70">
+        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted-foreground sm:px-6">
+          © {BRAND.name}, {BRAND.domain}. QR Code is a registered trademark of DENSO WAVE INCORPORATED.
         </p>
-        <nav className="flex gap-4">
-          <Link href="/report" className="hover:text-foreground">
-            Report abuse
-          </Link>
-        </nav>
       </div>
     </footer>
   );

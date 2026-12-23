@@ -18,7 +18,7 @@ async function Message({ searchParams }: { searchParams: PageProps<"/qr-unavaila
           : "The link may have been deleted or mistyped. Ask whoever shared it for an updated code."}
       </p>
       <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-        <LinkButton href="/">Make your own QR code</LinkButton>
+        <LinkButton href="/qr-code-generator">Make your own QR code</LinkButton>
         <LinkButton href="/report" variant="secondary">
           Report a problem
         </LinkButton>

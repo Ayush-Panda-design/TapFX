@@ -14,7 +14,8 @@
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose stop db",
-    "vercel-build": "tsx scripts/migrate.ts && next build"
+    "vercel-build": "tsx scripts/migrate.ts && next build",
+    "booklet:pdf": "node scripts/booklet-pdf.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

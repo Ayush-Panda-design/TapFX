@@ -162,3 +162,29 @@ body {
   width: 100%;
   height: auto;
 }
+
+/* Printing (and the booklet PDF) always uses the light colours, whatever theme is on screen. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  :root:root:root {
+    --background: #ffffff;
+    --foreground: #000000;
+    --card: #ffffff;
+    --muted: #eef3ff;
+    --muted-foreground: #4a5170;
+    --border: #d6dff7;
+    --primary: #0047ff;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e3ebff;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    color-scheme: light;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
