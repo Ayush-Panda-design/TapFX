@@ -171,7 +171,7 @@ export const CARD_COMPARISON: { feature: string; common: string | boolean; maste
   { feature: "AI review help and reply", common: false, master: true, magic: true },
   { feature: "AI drafts in your customers' language", common: false, master: false, magic: true },
   { feature: "Free AI months", common: false, master: "2 months", magic: "3 months" },
-  { feature: "Card activity in My Cards", common: false, master: true, magic: true },
+  { feature: "Card activity in My Cards", common: true, master: true, magic: true },
 ];
 
 export const FAQ: { q: string; a: string }[] = [

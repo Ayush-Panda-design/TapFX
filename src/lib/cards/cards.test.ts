@@ -33,12 +33,15 @@ describe("card serial numbers and links", () => {
   it("decides what a tap shows", async () => {
     const { cardStatus } = await import("./meta");
     const link = "https://g.page/r/x";
-    expect(cardStatus({ state: "active", stoppedAt: null, destination: link })).toBe("active");
-    expect(cardStatus({ state: "active", stoppedAt: 1, destination: link })).toBe("stopped");
-    expect(cardStatus({ state: "new", stoppedAt: 1, destination: link })).toBe("stopped");
-    expect(cardStatus({ state: "new", stoppedAt: null, destination: link })).toBe("not_activated");
-    expect(cardStatus({ state: "with_client", stoppedAt: null, destination: link })).toBe("not_activated");
-    expect(cardStatus({ state: "active", stoppedAt: null, destination: null })).toBe("no_link");
+    expect(cardStatus({ state: "active", stoppedAt: null, destination: link, opens: "link" })).toBe("active");
+    expect(cardStatus({ state: "active", stoppedAt: 1, destination: link, opens: "link" })).toBe("stopped");
+    expect(cardStatus({ state: "new", stoppedAt: 1, destination: link, opens: "link" })).toBe("stopped");
+    expect(cardStatus({ state: "new", stoppedAt: null, destination: link, opens: "link" })).toBe("not_activated");
+    expect(cardStatus({ state: "with_client", stoppedAt: null, destination: link, opens: "link" })).toBe("not_activated");
+    expect(cardStatus({ state: "active", stoppedAt: null, destination: null, opens: "link" })).toBe("no_link");
+    // A published multi-link page needs no single link.
+    expect(cardStatus({ state: "active", stoppedAt: null, destination: null, opens: "page" })).toBe("active");
+    expect(cardStatus({ state: "with_client", stoppedAt: null, destination: null, opens: "page" })).toBe("not_activated");
   });
 });
 

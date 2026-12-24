@@ -91,9 +91,19 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
             <a href={`/admin/generate/${batch.id}/csv`} className={`${btn} border border-border hover:bg-muted`}>
               NFC link list (CSV)
             </a>
+            {!batch.orderId && (
+              <>
+                <a href={`/admin/generate/${batch.id}/codes`} className={`${btn} border border-border hover:bg-muted`}>
+                  Activation codes (CSV)
+                </a>
+                <Link href={`/admin/transfer?serials=${encodeURIComponent(batch.count > 1 ? `${batch.firstSerial} to ${batch.lastSerial}` : batch.firstSerial)}`} className={`${btn} border border-border hover:bg-muted`}>
+                  Transfer these cards
+                </Link>
+              </>
+            )}
           </div>
           <p className="text-sm text-muted-foreground">
-            Before the PDF is made, every QR in it is decoded with a scanner; if one fails, the download stops. The CSV lists each serial number with the link to write on its NFC chip.
+            Before the PDF is made, every QR in it is decoded with a scanner; if one fails, the download stops. The NFC list gives each serial number with the link to write on its chip; the activation codes go inside the card packs.
           </p>
           {tpl && artworkCropped(tpl) && <p className="text-sm text-danger">This artwork is a different shape from the card, so some of it is trimmed. Use the original print file before printing.</p>}
           {warning && <p className="text-sm text-danger">{warning}</p>}
@@ -121,7 +131,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
                     </Link>
                   </td>
                   <td className="px-4 py-2.5 font-mono text-xs">{cardLink(c)}</td>
-                  <td className="max-w-56 truncate px-4 py-2.5">{c.destination ?? <span className="text-muted-foreground">No link</span>}</td>
+                  <td className="max-w-56 truncate px-4 py-2.5">{c.opens === "page" ? "Multi-link page" : (c.destination ?? <span className="text-muted-foreground">No link</span>)}</td>
                   <td className="px-4 py-2.5">
                     <CardStatusBadge card={c} />
                   </td>

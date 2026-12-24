@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Alert, Button, Input } from "@/components/ui";
-import { changeLinkAction, restartCardAction, stopCardAction } from "../actions";
+import { changeLinkAction, restartCardAction, stopCardAction, renewCodeAction } from "../actions";
 
 export function LinkForm({ id, link }: { id: string; link: string }) {
   const [state, action, pending] = useActionState(changeLinkAction, undefined);
@@ -23,6 +23,20 @@ export function LinkForm({ id, link }: { id: string; link: string }) {
           </a>
         )}
       </div>
+    </form>
+  );
+}
+
+export function RenewCodeForm({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(renewCodeAction, undefined);
+  return (
+    <form action={action} className="space-y-2">
+      {state?.error && <Alert>{state.error}</Alert>}
+      {state?.message && <Alert kind="success">{state.message}</Alert>}
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="secondary" disabled={pending}>
+        {pending ? "Making…" : "New activation code"}
+      </Button>
     </form>
   );
 }

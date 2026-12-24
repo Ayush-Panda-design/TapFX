@@ -24,7 +24,16 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl">Your QR codes</h1>
-          <p className="mt-1 text-muted-foreground">Hi {user.name.split(" ")[0]}, here&apos;s everything you&apos;ve created.</p>
+          <p className="mt-1 text-muted-foreground">
+            Hi {user.name.split(" ")[0]}, here&apos;s everything you&apos;ve created.{" "}
+            <Link href="/my-cards" className="text-primary hover:underline">
+              My TapFX cards
+            </Link>
+            {" · "}
+            <Link href="/orders" className="text-primary hover:underline">
+              My orders
+            </Link>
+          </p>
         </div>
         <LinkButton href="/dashboard/new">+ New QR code</LinkButton>
       </div>

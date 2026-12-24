@@ -1,3 +1,4 @@
+import { cleanUrl } from "@/lib/clean-url";
 import { normalizePhone } from "@/lib/phone";
 import { DELIVERY_FIELDS, MAX_QUANTITY, type FieldSpec } from "./fields";
 
@@ -7,19 +8,6 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Result = { ok: true; values: Record<string, string> } | { ok: false; error: string };
-
-/** A web link: https only (http is upgraded), no credentials, a real host. */
-export function cleanUrl(raw: string): string | null {
-  const s = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
-  try {
-    const u = new URL(s);
-    if (u.protocol === "http:") u.protocol = "https:";
-    if (u.protocol !== "https:" || u.username || u.password || !u.hostname.includes(".")) return null;
-    return u.toString();
-  } catch {
-    return null;
-  }
-}
 
 async function logoDataUri(file: File): Promise<string | null> {
   if (!LOGO_TYPES.has(file.type) || file.size > MAX_LOGO_BYTES) return null;

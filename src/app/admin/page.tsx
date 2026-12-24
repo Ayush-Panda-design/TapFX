@@ -39,8 +39,14 @@ export default async function AdminPage() {
             <LinkButton href="/admin/generate" variant="secondary">
               Generate cards
             </LinkButton>
+            <LinkButton href="/admin/transfer" variant="secondary">
+              Transfer cards
+            </LinkButton>
             <LinkButton href="/admin/cards" variant="secondary">
               All cards
+            </LinkButton>
+            <LinkButton href="/admin/platforms" variant="secondary">
+              Link platforms
             </LinkButton>
           </div>
         } />

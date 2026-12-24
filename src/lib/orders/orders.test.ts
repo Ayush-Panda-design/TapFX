@@ -17,7 +17,7 @@ const form = (o: Record<string, string | File>) => {
 
 describe("order fields", () => {
   it("cleans links: https only, no credentials", async () => {
-    const { cleanUrl } = await import("./validate");
+    const { cleanUrl } = await import("@/lib/clean-url");
     expect(cleanUrl("g.page/r/abc/review")).toBe("https://g.page/r/abc/review");
     expect(cleanUrl("http://example.com/x")).toBe("https://example.com/x");
     for (const bad of ["javascript:alert(1)", "data:text/html,hi", "https://user:pw@example.com", "localhost", "ftp://example.com"]) expect(cleanUrl(bad), bad).toBeNull();

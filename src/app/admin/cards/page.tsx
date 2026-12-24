@@ -36,7 +36,7 @@ export default async function AdminCardsPage({ searchParams }: { searchParams: S
     where.push(s.serial ? or(eq(c.serial, s.serial), text)! : s.number ? or(eq(c.number, s.number), text)! : text);
   }
   const rows = await db
-    .select({ id: c.id, serial: c.serial, type: c.type, state: c.state, stoppedAt: c.stoppedAt, destination: c.destination, createdAt: c.createdAt, ownerEmail: owner.email })
+    .select({ id: c.id, serial: c.serial, type: c.type, state: c.state, stoppedAt: c.stoppedAt, destination: c.destination, opens: c.opens, createdAt: c.createdAt, ownerEmail: owner.email })
     .from(c)
     .leftJoin(owner, eq(owner.id, c.ownerUserId))
     .where(where.length ? and(...where) : undefined)
@@ -104,7 +104,7 @@ export default async function AdminCardsPage({ searchParams }: { searchParams: S
                   </td>
                   <td className="px-4 py-3">{CARD_TYPE_LABEL[r.type]}</td>
                   <td className="px-4 py-3">{r.ownerEmail ?? <span className="text-muted-foreground">Nobody yet</span>}</td>
-                  <td className="max-w-64 truncate px-4 py-3">{r.destination ?? <span className="text-muted-foreground">No link</span>}</td>
+                  <td className="max-w-64 truncate px-4 py-3">{r.opens === "page" ? "Multi-link page" : (r.destination ?? <span className="text-muted-foreground">No link</span>)}</td>
                   <td className="px-4 py-3">
                     <CardStatusBadge card={r} />
                   </td>

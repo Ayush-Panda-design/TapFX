@@ -36,6 +36,20 @@
       "when": 1798094278686,
       "tag": "0004_card_generator",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798096200342,
+      "tag": "0005_card_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798099921804,
+      "tag": "0006_multi_link_pages",
+      "breakpoints": true
     }
   ]
 }
