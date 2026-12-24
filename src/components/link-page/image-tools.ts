@@ -49,3 +49,32 @@ export async function samplePixels(src: string): Promise<Uint8ClampedArray> {
 
 export const PICTURE_TYPES = "image/png,image/jpeg,image/webp,image/svg+xml";
 export const MAX_PICK_BYTES = 8_000_000;
+
+/**
+ * A phone photo (often 3 to 8 MB) made small enough to upload: at most `max` pixels on each side, as WebP or JPEG,
+ * and under `maxBytes`. The server re-encodes it again, so this is only about size.
+ */
+export async function shrinkPhoto(file: File, max: { w: number; h: number }, maxBytes: number): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const n = naturalSize(img);
+    for (const [scale, quality] of [[1, 0.85], [1, 0.72], [0.8, 0.7], [0.65, 0.65]] as const) {
+      const s = Math.min(1, max.w / n.w, max.h / n.h) * scale;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(n.w * s);
+      canvas.height = Math.round(n.h * s);
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob =
+        (await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", quality)).then((b) => (b?.type === "image/webp" ? b : null))) ??
+        (await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality)));
+      if (blob && blob.size <= maxBytes) return blob;
+    }
+    throw new Error("That photo is too large. Try a smaller one.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

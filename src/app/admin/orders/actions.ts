@@ -4,8 +4,10 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { createCards } from "@/lib/cards/service";
 import { ADMIN_STATUSES } from "@/lib/orders/status";
 import { changeStatus } from "@/lib/orders/service";
+import { createPagesForOrder } from "@/lib/pages/service";
 import { requireRole } from "@/lib/session";
 
 export type UpdateState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
@@ -32,4 +34,31 @@ export async function updateOrder(_prev: UpdateState, formData: FormData): Promi
   revalidatePath(`/admin/orders/${id}`);
   revalidatePath("/admin/orders");
   return { message: "Saved." };
+}
+
+export type MakeCardState = { error?: string } | undefined;
+
+/**
+ * A printed menu or business card ordered without a menu or profile of the customer's own: TapFX makes the card
+ * for them (guide pages 15 and 19). It belongs to the customer at once; a business profile is published from the
+ * checkout details, a menu waits for the customer's menu photos.
+ */
+export async function makeOrderCardAction(_prev: MakeCardState, formData: FormData): Promise<MakeCardState> {
+  const admin = await requireRole("admin");
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Order not found." };
+  const result = await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(schema.orders).where(eq(schema.orders.id, id.data)).limit(1).for("update");
+    if (!order || (order.product !== "menu" && order.product !== "business")) return { error: "Order not found." };
+    if (["pending_payment", "cancelled", "refunded"].includes(order.status)) return { error: "That order is not paid, or was cancelled." };
+    if (order.forCardId) return { error: "This order already has its card." };
+    const [card] = await createCards({ type: order.product, count: 1, byUserId: admin.id, ownerUserId: order.userId, orderId: order.id, state: "active" }, tx);
+    await createPagesForOrder(tx, [card], order, admin.id);
+    await tx.update(schema.orders).set({ forCardId: card.id, updatedAt: Date.now() }).where(eq(schema.orders.id, order.id));
+    return {};
+  });
+  if (result.error) return result;
+  revalidatePath(`/admin/orders/${id.data}`);
+  revalidatePath("/my-cards", "layout");
+  return undefined;
 }

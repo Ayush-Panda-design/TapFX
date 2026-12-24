@@ -47,6 +47,18 @@ export function tapfxLogoDataUri(): Promise<string> {
   return tapfx;
 }
 
+let marks: Promise<{ light: string; dark: string }> | null = null;
+/** The TapFX logo with its name, for light and dark backgrounds, for the TapFX card designs. */
+export function tapfxWordmarks(): Promise<{ light: string; dark: string }> {
+  const load = (name: string) =>
+    readFile(path.join(process.cwd(), `public/brand/${name}.png`))
+      .then((b) => sharp(b).resize({ width: 900, fit: "inside" }).png().toBuffer())
+      .then((b) => `data:image/png;base64,${b.toString("base64")}`);
+  marks ??= Promise.all([load("logo-on-light"), load("logo-on-dark")]).then(([light, dark]) => ({ light, dark }));
+  marks.catch(() => (marks = null));
+  return marks;
+}
+
 /** A customer logo (PNG, JPEG or WebP data: URI) as a small PNG data: URI that every renderer can use. */
 export async function normaliseLogo(dataUri: string): Promise<string | null> {
   const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUri);

@@ -19,6 +19,7 @@ type NewCards = {
   orderId?: string | null;
   batchId?: string | null;
   state?: CardState;
+  origin?: "generated" | "free";
 };
 
 /**
@@ -44,6 +45,7 @@ export async function createCards(input: NewCards, outer?: Tx): Promise<CardRow[
       orderId: input.orderId ?? null,
       batchId: input.batchId ?? null,
       destination: input.destination ?? null,
+      origin: input.origin ?? "generated",
       activatedAt: state === "active" ? at : null,
       // A card nobody owns yet needs its pack's one-time code to be activated.
       activationCode: state === "active" ? null : newActivationCode(),
@@ -56,7 +58,7 @@ export async function createCards(input: NewCards, outer?: Tx): Promise<CardRow[
       created.map((c) => ({
         cardId: c.id,
         action: "created" as const,
-        detail: { serial: c.serial, link: c.destination, ...(input.orderId ? { order: input.orderId } : {}) },
+        detail: { serial: c.serial, link: c.destination, ...(input.orderId ? { order: input.orderId } : {}), ...(input.origin === "free" ? { origin: "free" } : {}) },
         byUserId: input.byUserId,
         at,
       })),
@@ -259,4 +261,22 @@ export async function restartCard(card: CardRow, byUserId: string) {
       .returning({ id: schema.cards.id });
     if (done.length) await tx.insert(schema.cardEvents).values({ cardId: card.id, action: "restarted", detail: {}, byUserId });
   });
+}
+
+/**
+ * A free digital menu or business card that a person makes for themselves (guide pages 14 and 18): it is theirs
+ * and live at once, with its own serial number, short link and QR. It opens nothing until its page is saved.
+ */
+export async function createFreeCard(type: "menu" | "business", ownerUserId: string): Promise<CardRow> {
+  const [card] = await createCards({ type, count: 1, byUserId: ownerUserId, ownerUserId, state: "active", origin: "free" });
+  return card;
+}
+
+/** How many free menus and business cards this person has made. */
+export async function countFreeCards(ownerUserId: string): Promise<number> {
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.cards)
+    .where(and(eq(schema.cards.ownerUserId, ownerUserId), eq(schema.cards.origin, "free")));
+  return n;
 }

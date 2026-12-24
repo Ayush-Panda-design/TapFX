@@ -8,6 +8,7 @@ import { assertDestinationAllowed } from "@/lib/safe-url";
 import type { SessionUser } from "@/lib/session";
 import { coloursFromBrand, EMPTY_PAGE, hasLinkPage, PAGE_LIMITS, type PageDoc, type PageLink } from "./doc";
 import { processPageImage, type ImageKind } from "./images";
+import { businessDoc } from "./simple";
 import { BUILT_IN, checkLink, linkHref, recognise, type Platform } from "./platforms";
 
 const c = schema.cards;
@@ -44,7 +45,9 @@ const linkFromUrl = (url: string): PageLink => {
 };
 
 /** What the editor shows before anything was saved: the card's present link and the links most businesses want. */
-export function starterPage(card: Pick<CardRow, "destination">): PageDoc {
+export function starterPage(card: Pick<CardRow, "destination" | "type">): PageDoc {
+  if (card.type === "menu") return { ...EMPTY_PAGE, tagline: "Menu", links: [newLink("call"), newLink("whatsapp"), newLink("location")], menu: { pages: [], off: false } };
+  if (card.type === "business") return { ...EMPTY_PAGE, links: [newLink("contact"), newLink("call"), newLink("whatsapp"), newLink("location")] };
   const links = card.destination ? [linkFromUrl(card.destination)] : [];
   for (const id of ["google_review", "whatsapp", "instagram", "location"]) if (!links.some((l) => l.platform === id)) links.push(newLink(id));
   return { ...EMPTY_PAGE, links };
@@ -73,11 +76,13 @@ export async function loadPageForEdit(user: SessionUser, where: SQL) {
   };
 }
 
-const imageIds = (...docs: (PageDoc | null | undefined)[]) => [...new Set(docs.flatMap((d) => (d ? [d.logo, d.cover, ...d.links.map((l) => l.icon ?? null)] : [])).filter((x): x is string => !!x))];
+const imageIds = (...docs: (PageDoc | null | undefined)[]) =>
+  [...new Set(docs.flatMap((d) => (d ? [d.logo, d.cover, ...d.links.map((l) => l.icon ?? null), ...(d.menu?.pages ?? [])] : [])).filter((x): x is string => !!x))];
 
 /** The published copy: switched-on, filled-in links only, each one checked. Or the first problem, in words. */
 export function preparePublish(doc: PageDoc, platforms: Platform[]): { ok: true; doc: PageDoc } | { ok: false; error: string; linkId?: string } {
-  if (!doc.name) return { ok: false, error: "Add your business name before you publish." };
+  if (!doc.name) return { ok: false, error: doc.menu ? "Add the name of your restaurant or shop." : "Add your business name before you publish." };
+  if (doc.menu && !doc.menu.pages.length) return { ok: false, error: "Add a photo of your menu before you save." };
   const byId = new Map(platforms.map((x) => [x.id, x]));
   const links: PageLink[] = [];
   for (const l of doc.links) {
@@ -97,7 +102,8 @@ export function preparePublish(doc: PageDoc, platforms: Platform[]): { ok: true;
     }
     links.push(r.link);
   }
-  if (!links.length) return { ok: false, error: "Add at least one link before you publish." };
+  // A menu is its photos; its buttons (call, WhatsApp, map) are optional.
+  if (!links.length && !doc.menu) return { ok: false, error: "Add at least one link before you publish." };
   return { ok: true, doc: { ...doc, links, highlight: links.some((l) => l.id === doc.highlight) ? doc.highlight : null } };
 }
 
@@ -178,22 +184,31 @@ export async function addPageImage(user: SessionUser, cardId: string, kind: Imag
  * Cards made from a paid order arrive with their page ready (guide page 10: TapFX "creates the card and its
  * multi-link page"): the name, logo, colours and links from checkout, published, for the customer to change later.
  */
-export async function createPagesForOrder(tx: Tx, cards: Pick<CardRow, "id" | "type">[], order: Pick<OrderRow, "details">, byUserId: string) {
+export async function createPagesForOrder(tx: Tx, cards: Pick<CardRow, "id" | "type">[], order: Pick<OrderRow, "details" | "product">, byUserId: string) {
   const d = order.details;
+  // A menu page needs the menu photos, which the customer adds; it is published when they save it.
+  if (order.product === "menu") return;
   const links: PageLink[] = [];
-  for (const key of ["link1", "link2", "link3", "link4"]) {
+  for (const key of ["link1", "link2", "link3", "link4", "website"]) {
     if (!d[key]) continue;
     const l = linkFromUrl(d[key]);
     // Two plain websites would look the same, so show the site's name instead.
     if (l.platform === "website" && links.some((x) => x.platform === "website")) l.label = new URL(l.value).hostname.replace(/^www\./, "").slice(0, PAGE_LIMITS.label);
     links.push(l);
   }
-  const base: PageDoc = {
-    ...EMPTY_PAGE,
-    name: (d.name ?? "").replace(/\s+/g, " ").trim().slice(0, PAGE_LIMITS.name),
-    ...(d.colour1 ? { theme: "custom" as const, colours: coloursFromBrand(d.colour1) } : {}),
-    links,
-  };
+  const base: PageDoc =
+    order.product === "business"
+      ? // The business profile (guide page 19): Save contact, Call and Email from the card's details, then the website.
+        (() => {
+          const doc = businessDoc(null, { photo: null, name: d.name ?? "", business: d.jobTitle ?? "", about: "", phone: d.phone ?? "", email: d.cardEmail ?? "", whatsapp: false }, newId);
+          return { ...doc, links: [...doc.links, ...links.filter((l) => l.platform !== "email")] };
+        })()
+      : {
+          ...EMPTY_PAGE,
+          name: (d.name ?? "").replace(/\s+/g, " ").trim().slice(0, PAGE_LIMITS.name),
+          ...(d.colour1 ? { theme: "custom" as const, colours: coloursFromBrand(d.colour1) } : {}),
+          links,
+        };
   const ready = preparePublish(base, BUILT_IN);
   if (!ready.ok) return;
   const logo = d.logo ? await processPageImage(dataUriBytes(d.logo), "logo") : null;

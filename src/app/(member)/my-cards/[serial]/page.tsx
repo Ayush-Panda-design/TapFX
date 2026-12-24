@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { CardStatusBadge } from "@/components/card-view";
 import { OpenPageAgainForm } from "@/components/link-page/open-page-form";
 import { formatWhen } from "@/components/order-view";
-import { Card, LinkButton } from "@/components/ui";
+import { CopyLink } from "@/components/digital/copy-link";
+import { Alert, Card, LinkButton } from "@/components/ui";
 import { CARD_TYPE_LABEL, cardLink, opensLabel, pageLink, STATUS_LABEL, cardStatus } from "@/lib/cards/meta";
 import { cardActivity, loadOwnCard } from "@/lib/cards/queries";
 import { hasLinkPage } from "@/lib/pages/doc";
@@ -18,12 +19,15 @@ export const metadata: Metadata = { title: "My card" };
 const fmt = new Intl.NumberFormat("en-IN");
 
 /** Everything for one card (guide page 26, "Card details" and "Activity"). Only the owner gets here. */
-export default async function MyCardPage({ params }: { params: Promise<{ serial: string }> }) {
+export default async function MyCardPage({ params, searchParams }: PageProps<"/my-cards/[serial]">) {
   const user = await requireUser();
-  const { serial } = await params;
+  const [{ serial }, sp] = await Promise.all([params, searchParams]);
   const card = await loadOwnCard(user.id, serial.slice(0, 20));
   if (!card) notFound();
   const multi = hasLinkPage(card.type);
+  // A free menu or business card (guide pages 14 and 18) is edited with its own simple form.
+  const digital = card.type === "menu" || card.type === "business";
+  const what = card.type === "menu" ? "menu" : "profile";
   const [activity, published] = await Promise.all([cardActivity(card.id), multi ? hasPublishedPage(card.id) : false]);
   const link = cardLink(card);
   // The QR only ever holds our own short link, never user text.
@@ -41,6 +45,9 @@ export default async function MyCardPage({ params }: { params: Promise<{ serial:
           <CardStatusBadge card={card} />
         </div>
       </div>
+      {sp.ready === "1" && digital && card.opens === "page" && (
+        <Alert kind="success">Your {card.type === "menu" ? "menu" : "business card"} is ready. Download the QR or copy the link to share it. The same QR always shows your latest details.</Alert>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
         <Card className="space-y-5 p-6">
@@ -61,7 +68,23 @@ export default async function MyCardPage({ params }: { params: Promise<{ serial:
             <p className="text-sm text-danger">TapFX has switched this card off. Please contact support.</p>
           ) : (
             <>
-              {multi && (
+              {digital && (
+                <div className="flex flex-wrap gap-2">
+                  <LinkButton href={`/my-cards/${card.serial}/edit`}>{card.type === "menu" ? "Edit menu" : "Edit details"}</LinkButton>
+                  <LinkButton href={`/my-cards/${card.serial}/page`} variant="secondary">
+                    Colours and buttons
+                  </LinkButton>
+                  {card.opens === "page" && (
+                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+                      Open {what} ↗
+                    </a>
+                  )}
+                  <LinkButton href={`/checkout?product=${card.type}&card=${card.serial}`} variant="secondary">
+                    Order printed card
+                  </LinkButton>
+                </div>
+              )}
+              {multi && !digital && (
                 <div className="flex flex-wrap gap-2">
                   <LinkButton href={`/my-cards/${card.serial}/page`}>Edit multi-link page</LinkButton>
                   {card.opens === "page" && (
@@ -72,7 +95,8 @@ export default async function MyCardPage({ params }: { params: Promise<{ serial:
                 </div>
               )}
               {multi && card.opens !== "page" && published && <OpenPageAgainForm id={card.id} />}
-              <div className="space-y-2">
+              {digital && card.opens !== "page" && !published && <p className="text-sm text-muted-foreground">Not saved yet: finish your {card.type === "menu" ? "menu" : "business card"} to get it working.</p>}
+              {!digital && <div className="space-y-2">
                 <h2 className="text-base">{multi ? "Or open one link instead" : "Change link"}</h2>
                 {multi && <p className="text-sm text-muted-foreground">Saving a link here makes every tap open that link instead of your page. Your page is kept, and you can switch back.</p>}
                 <OwnLinkForm id={card.id} link={card.destination ?? ""} serial={card.serial} />
@@ -81,17 +105,25 @@ export default async function MyCardPage({ params }: { params: Promise<{ serial:
                     Test link
                   </a>
                 )}
-              </div>
+              </div>}
             </>
           )}
         </Card>
         <Card className="space-y-3 p-5 text-center">
           <div className="mx-auto w-44 rounded-xl bg-white p-2 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
           <p className="font-mono text-xs break-all">{link}</p>
-          <a href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} download={`${card.serial}.svg`} className="inline-block text-sm font-medium text-primary hover:underline">
-            Download QR
-          </a>
-          <p className="text-xs text-muted-foreground">The same link is in the card&apos;s NFC chip. It never changes, whatever the card opens.</p>
+          <div className="flex flex-col gap-2">
+            <a href={`/my-cards/${card.serial}/qr`} download className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
+              Download QR
+            </a>
+            <CopyLink link={link} />
+            <a href={`/my-cards/${card.serial}/qr?format=svg`} download className="text-xs text-muted-foreground hover:text-foreground">
+              SVG for printing
+            </a>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {digital ? "Print it, put it on your bills or share the link. It never changes when you edit." : "The same link is in the card's NFC chip. It never changes, whatever the card opens."}
+          </p>
         </Card>
       </div>
 

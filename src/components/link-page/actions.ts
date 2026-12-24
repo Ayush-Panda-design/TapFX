@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { PageDoc } from "@/lib/pages/doc";
 import { pageDocSchema } from "@/lib/pages/doc-schema";
 import { IMAGE_KINDS, MAX_UPLOAD_BYTES } from "@/lib/pages/images";
+import { countFreeCards, createFreeCard } from "@/lib/cards/service";
+import { LIMITS } from "@/lib/limits";
 import { addPageImage, openPageAgain, savePage } from "@/lib/pages/service";
 import { rateLimit } from "@/lib/ratelimit";
 import { requireUser } from "@/lib/session";
@@ -59,4 +61,21 @@ export async function openPageAgainAction(_prev: OpenPageState, formData: FormDa
   revalidatePath("/my-cards", "layout");
   revalidatePath("/client", "layout");
   revalidatePath("/admin/cards", "layout");
+}
+
+export type FreeCardState = { ok: true; cardId: string; serial: string } | { ok: false; error: string };
+
+/**
+ * Makes a free digital menu or business card for the signed-in person (guide pages 14 and 18). Its page is then
+ * saved with savePageAction, like any other page they own.
+ */
+export async function createFreeCardAction(type: unknown): Promise<FreeCardState> {
+  const user = await requireUser();
+  const kind = z.enum(["menu", "business"]).safeParse(type);
+  if (!kind.success) return { ok: false, error: "Choose a menu or a business card." };
+  if (!(await rateLimit(`free-card:${user.id}`, 10, HOUR)).ok) return { ok: false, error: "Too many new cards. Please wait an hour." };
+  if ((await countFreeCards(user.id)) >= LIMITS.freeCards) return { ok: false, error: `You already have ${LIMITS.freeCards} free menus and business cards. Change one of them instead.` };
+  const card = await createFreeCard(kind.data, user.id);
+  revalidatePath("/my-cards", "layout");
+  return { ok: true, cardId: card.id, serial: card.serial };
 }

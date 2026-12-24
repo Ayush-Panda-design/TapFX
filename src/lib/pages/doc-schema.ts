@@ -39,6 +39,8 @@ export const pageDocSchema: z.ZodType<PageDoc, unknown> = z
         }),
       )
       .max(L.links),
+    menu: z.object({ pages: z.array(z.string().uuid()).max(L.menuPages), off: z.boolean() }).optional(),
   })
   .refine((d) => new Set(d.links.map((l) => l.id)).size === d.links.length, "Two links have the same id")
+  .refine((d) => !d.menu || new Set(d.menu.pages).size === d.menu.pages.length, "A menu page is there twice")
   .transform((d) => ({ ...d, highlight: d.links.some((l) => l.id === d.highlight) ? d.highlight : null }));

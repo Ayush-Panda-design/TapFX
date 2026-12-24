@@ -16,9 +16,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Owners share this link, so it gets a proper preview in chats, but customers' pages stay out of search results.
   const robots = { index: false, follow: false };
   if (!page?.doc || page.state !== "active" || page.stoppedAt) return { title: "TapFX card", robots };
-  const { name, tagline, about, logo } = page.doc;
-  const description = tagline || about || `All links of ${name} in one place.`;
-  return { title: { absolute: name }, description, robots, openGraph: { title: name, description, ...(logo ? { images: [pageImageUrl(logo)] } : {}) } };
+  const { name, tagline, about, logo, menu } = page.doc;
+  const description = menu ? `The menu of ${name}.` : tagline || about || `All links of ${name} in one place.`;
+  return { title: { absolute: menu ? `${name} menu` : name }, description, robots, openGraph: { title: name, description, ...(logo ? { images: [pageImageUrl(logo)] } : {}) } };
 }
 
 /** The page a Master or Magic card opens (guide page 27): all of the business's links, in its own logo and colours. */

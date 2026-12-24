@@ -110,4 +110,49 @@ describe("print PDF", () => {
     expect(svg).toContain("&lt;script&gt;");
     expect(svg).toContain('fill="#ffb703"');
   });
+
+  it("business cards print the TapFX front, then the details side, for every copy", async () => {
+    const { PDFDocument } = await import("pdf-lib");
+    const { buildPrintPdf } = await import("./pdf");
+    const { templateById } = await import("./templates");
+    const tpl = templateById("business-classic")!;
+    const details = { name: "Asha Rao", title: "Owner", phone: "+91 98765 43210", email: "asha@example.com", web: "example.com" };
+    const copies = Array.from({ length: 2 }, () => ({ serial: "TFX-B-000007", link: "https://tapfx.in/c/Ab12Cd34" }));
+    const r = await buildPrintPdf(tpl, copies, { design: { ...design(tpl.id), details }, logo: null, tapfxLogo: null }, "test");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const doc = await PDFDocument.load(r.pdf);
+    expect(doc.getPageCount()).toBe(4);
+    const mm = (pt: number) => Math.round(((pt * 25.4) / 72) * 10) / 10;
+    expect([mm(doc.getPage(1).getWidth()), mm(doc.getPage(1).getHeight())]).toEqual([91.6, 60]);
+  }, 60_000);
+
+  it("prints the menu and business details as text, escaped in the preview", async () => {
+    const { cardLayout } = await import("./layout");
+    const { layoutToSvg } = await import("./preview");
+    const { templateById } = await import("./templates");
+    const evil = `<img src=x onerror="alert(1)">`;
+    for (const id of ["menu-table", "business-classic"]) {
+      const l = cardLayout(templateById(id)!, { link: "https://tapfx.in/c/Ab12Cd34", serial: "TFX-D-000001", design: { ...design(id), details: { name: evil, title: evil, phone: evil } }, logo: null, tapfxLogo: null });
+      const svg = layoutToSvg(l);
+      expect(svg, id).not.toContain("<img");
+      expect(l.items.some((i) => i.t === "text" && i.text === evil), id).toBe(true);
+    }
+  });
+
+  it("reads the printed details from checkout and from the card's page", async () => {
+    const { detailsFromOrder, detailsFromPage, orderDefaultsFromPage } = await import("./digital-print");
+    const { businessDoc } = await import("@/lib/pages/simple");
+    expect(detailsFromOrder({ name: "  Asha   Rao ", jobTitle: "Owner", phone: "+91 98765 43210", website: "https://www.example.com/" })).toEqual({
+      name: "Asha Rao",
+      title: "Owner",
+      phone: "+91 98765 43210",
+      email: "",
+      web: "www.example.com",
+    });
+    let n = 0;
+    const doc = businessDoc(null, { photo: null, name: "Asha Rao", business: "Asha's Cafe", about: "", phone: "+919876543210", email: "asha@example.com", whatsapp: true }, () => `link-${++n}-abc`);
+    expect(detailsFromPage(doc)).toMatchObject({ name: "Asha Rao", title: "Asha's Cafe", phone: "+919876543210", email: "asha@example.com" });
+    expect(orderDefaultsFromPage("business", doc)).toEqual({ name: "Asha Rao", phone: "+919876543210", cardEmail: "asha@example.com", website: "" });
+  });
 });

@@ -16,6 +16,8 @@ export type CardTemplate = {
   qrBox: [number, number, number, number];
   /** Finished size in mm, before bleed. Cards are CR80 (54 x 85.6 mm, portrait). */
   trim: { w: number; h: number };
+  /** Printed on both sides: the PDF has the TapFX front, then this side, for each card. */
+  tapfxFront?: boolean;
 };
 
 const CR80 = { w: 54, h: 85.6 };
@@ -37,6 +39,9 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   { id: "edition-ink-pagoda", type: "master", label: "Edition: Ink pagoda", image: art("edition-ink-pagoda", 720, 1381), qrBox: [0.1, 0.6633, 0.3361, 0.1492], trim: CR80 },
   // Magic cards are custom: this design is drawn from the customer's logo and two colours. A designer can refine it.
   { id: "magic-custom", type: "magic", label: "Custom: logo and colours", image: null, qrBox: [0.25, 0.39, 0.5, 0.42], trim: CR80 },
+  // Drawn TapFX designs with the customer's details (guide pages 15 and 19).
+  { id: "menu-table", type: "menu", label: "Menu card: name, QR, tap area, table box", image: null, qrBox: [0.2, 0.28, 0.6, 0.38], trim: CR80 },
+  { id: "business-classic", type: "business", label: "Business card", image: null, qrBox: [0.6, 0.2, 0.3, 0.5], trim: { w: 85.6, h: 54 }, tapfxFront: true },
   { id: "vehicle-sticker", type: "vehicle", label: "Vehicle sticker", image: art("vehicle-sticker", 720, 480), qrBox: [0.6611, 0.2917, 0.225, 0.3458], trim: { w: 105, h: 70 } },
 ];
 

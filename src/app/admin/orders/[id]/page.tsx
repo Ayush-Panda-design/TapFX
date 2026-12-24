@@ -5,13 +5,15 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { History, OrderDetails, Progress, StatusBadge, formatWhen } from "@/components/order-view";
 import { CardStatusBadge } from "@/components/card-view";
-import { Card, LinkButton } from "@/components/ui";
-import { cardLink } from "@/lib/cards/meta";
+import { Alert, Card, LinkButton } from "@/components/ui";
+import { cardLink, opensLabel } from "@/lib/cards/meta";
+import { printDomainWarning } from "@/lib/cards/print-domain";
 import { cardsForOrder } from "@/lib/cards/queries";
 import { GENERATOR_TYPES } from "@/lib/cards/templates";
 import { markSeenByAdmin } from "@/lib/orders/queries";
 import { orderNo } from "@/lib/orders/status";
 import { requireRole } from "@/lib/session";
+import { MakeCardForm } from "./make-card-form";
 import { UpdateOrderForm } from "./update-form";
 
 export const metadata: Metadata = { title: "Order" };
@@ -26,6 +28,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   if (!order) notFound();
   await markSeenByAdmin(order);
   const cards = await cardsForOrder(order.id);
+  // A menu or business card order prints one card of the customer's (guide pages 15 and 19), as many copies as ordered.
+  const digital = order.product === "menu" || order.product === "business";
+  const [printCard] = order.forCardId ? await db.select().from(schema.cards).where(eq(schema.cards.id, order.forCardId)).limit(1) : [];
+  const domainWarning = printDomainWarning();
   const events = await db
     .select({ status: schema.orderEvents.status, note: schema.orderEvents.note, at: schema.orderEvents.at })
     .from(schema.orderEvents)
@@ -62,7 +68,36 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       {order.status !== "pending_payment" && order.status !== "cancelled" && order.status !== "refunded" && (
         <Card className="p-6">
           <h2 className="text-lg">Cards</h2>
-          {cards.length === 0 && !(GENERATOR_TYPES as readonly string[]).includes(order.product) ? (
+          {digital ? (
+            printCard ? (
+              <div className="mt-2 space-y-3 text-sm">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span>Prints</span>
+                  <Link href={`/admin/cards/${printCard.id}`} className="font-semibold text-primary hover:underline">
+                    {printCard.serial}
+                  </Link>
+                  <span className="font-mono text-xs text-muted-foreground">{cardLink(printCard)}</span>
+                  <CardStatusBadge card={printCard} />
+                  <span className="text-muted-foreground">{opensLabel(printCard) ?? "Not saved by the customer yet"}</span>
+                </p>
+                <p className="text-muted-foreground">
+                  {order.quantity === 1 ? "One card" : `${order.quantity} copies`} in the TapFX design, with the details from checkout. Every copy has the same QR and link, and opens the customer&apos;s {order.product === "menu" ? "menu" : "profile"}; write the
+                  same link to each NFC chip.
+                </p>
+                {domainWarning && <Alert>{domainWarning}</Alert>}
+                <LinkButton href={`/admin/orders/${order.id}/pdf`} variant="secondary">
+                  Download print PDF
+                </LinkButton>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  The customer has no {order.product === "menu" ? "menu" : "profile"} for this card yet. Make the card: it is theirs at once{order.product === "menu" ? ", and opens their menu when they upload it." : ", with a profile made from the checkout details."}
+                </p>
+                <MakeCardForm id={order.id} label="Make the card" />
+              </div>
+            )
+          ) : cards.length === 0 && !(GENERATOR_TYPES as readonly string[]).includes(order.product) ? (
             <p className="mt-2 text-sm text-muted-foreground">{order.productName} cards are made once their digital page is set up, in a later step.</p>
           ) : cards.length === 0 ? (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">

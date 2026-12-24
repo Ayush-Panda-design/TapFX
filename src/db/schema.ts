@@ -180,6 +180,8 @@ export const orders = pgTable(
     trackingNo: text("tracking_no"),
     /** Set when an admin first opens the order; unseen paid orders are the admin alert. */
     adminSeenAt: ms("admin_seen_at"),
+    /** Printed copies of a card the customer already has (a free digital menu or business card): its id. No FK, as cards refer to orders. */
+    forCardId: text("for_card_id"),
     createdAt: ms("created_at").notNull().$defaultFn(now),
     updatedAt: ms("updated_at").notNull().$defaultFn(now),
   },
@@ -234,7 +236,11 @@ export type BatchDesign = {
   qr: { shape: "square" | "rounded" | "dots"; color: string; logo: "none" | "tapfx" | "custom" };
   /** Magic (custom) cards: what is printed on the generated design. */
   magic?: { name: string; colour1: string; colour2: string };
+  /** Menu and business cards: the details printed on the TapFX design (guide pages 15 and 19). */
+  details?: PrintDetails;
 };
+
+export type PrintDetails = { name: string; title?: string; phone?: string; email?: string; web?: string };
 
 export const cardBatches = pgTable(
   "card_batches",
@@ -308,6 +314,8 @@ export const cards = pgTable(
     destination: text("destination"),
     /** "page": the card opens its multi-link page (Master and Magic). Only set once that page is published. */
     opens: text("opens", { enum: ["link", "page"] }).notNull().default("link"),
+    /** "free": a digital menu or business card the owner made themselves (guide pages 14 and 18), not printed by TapFX. */
+    origin: text("origin", { enum: ["generated", "free"] }).notNull().default("generated"),
     /** Set when the admin stops the card; it then shows "This card is not active". */
     stoppedAt: ms("stopped_at"),
     stopReason: text("stop_reason"),

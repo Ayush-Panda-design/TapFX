@@ -26,7 +26,7 @@ export function layoutToSvg(l: CardLayout, { showTrim = true, artHref }: { showT
         body += `<image href="${esc(it.href)}" x="${f(it.x)}" y="${f(it.y)}" width="${f(it.w)}" height="${f(it.h)}" preserveAspectRatio="xMidYMid meet"/>`;
         break;
       case "text":
-        body += `<text x="${f(it.x)}" y="${f(it.y)}" font-size="${f(it.size)}" font-family="Helvetica, Arial, sans-serif" font-weight="${it.bold ? 700 : 400}" text-anchor="middle" fill="${it.fill}">${esc(it.text)}</text>`;
+        body += `<text x="${f(it.x)}" y="${f(it.y)}" font-size="${f(it.size)}" font-family="Helvetica, Arial, sans-serif" font-weight="${it.bold ? 700 : 400}" text-anchor="${it.align ?? "middle"}" fill="${it.fill}">${esc(it.text)}</text>`;
         break;
       case "qr": {
         const q = it.parts;

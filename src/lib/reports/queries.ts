@@ -98,8 +98,10 @@ export async function loadCardStats(month: MonthKey) {
   const [[cards], [scans], [users], top] = await Promise.all([
     db
       .select({
-        total: count(),
-        inMonth: sql<number>`count(*) filter (where ${c.createdAt} >= ${start} and ${c.createdAt} < ${end})::int`,
+        // Cards TapFX made; free digital menus and business cards are counted on their own.
+        total: sql<number>`count(*) filter (where ${c.origin} = 'generated')::int`,
+        inMonth: sql<number>`count(*) filter (where ${c.origin} = 'generated' and ${c.createdAt} >= ${start} and ${c.createdAt} < ${end})::int`,
+        free: sql<number>`count(*) filter (where ${c.origin} = 'free')::int`,
         active: sql<number>`count(*) filter (where ${c.state} = 'active' and ${c.stoppedAt} is null)::int`,
       })
       .from(c),

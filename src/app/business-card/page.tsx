@@ -16,6 +16,7 @@ export default function BusinessCardPage() {
   return (
     <ProductPage
       product={product}
+      freeAction={{ href: "/my-cards/new/business", label: "Make your free card" }}
       title="A business card people actually keep"
       intro={
         <p>

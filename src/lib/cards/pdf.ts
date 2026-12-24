@@ -5,7 +5,7 @@ import type { BatchDesign } from "@/db/schema";
 import { renderSvg } from "@/lib/qr/render";
 import { decodePixels } from "@/lib/qr/scan";
 import { artworkDataUri, dataUriBytes, printArtwork } from "./assets";
-import { cardLayout, type CardContent, type CardLayout } from "./layout";
+import { cardLayout, type CardContent, type CardLayout, tapfxFrontLayout } from "./layout";
 import { layoutToSvg } from "./preview";
 import { qrStyleFor } from "./qr-style";
 import { BLEED_MM } from "./templates";
@@ -101,7 +101,9 @@ async function drawCard(doc: PDFDocument, l: CardLayout, fonts: { bold: PDFFont;
       const font = it.bold ? fonts.bold : fonts.regular;
       const text = safeText(font, it.text);
       const size = it.size * PT;
-      page.drawText(text, { x: it.x * PT - font.widthOfTextAtSize(text, size) / 2, y: (H - it.y) * PT, size, font, color: color(it.fill) });
+      const width = font.widthOfTextAtSize(text, size);
+      const x = it.x * PT - (it.align === "start" ? 0 : it.align === "end" ? width : width / 2);
+      page.drawText(text, { x, y: (H - it.y) * PT, size, font, color: color(it.fill) });
     } else {
       // The QR, as vectors: sharp at any print size.
       const q = it.parts;
@@ -148,6 +150,11 @@ export async function buildPrintPdf(
   doc.setProducer("TapFX");
   const fonts = { bold: await doc.embedFont(StandardFonts.HelveticaBold), regular: await doc.embedFont(StandardFonts.Helvetica) };
   const images: Images = new Map();
-  for (const c of cards) await drawCard(doc, cardLayout(tpl, { ...content, link: c.link, serial: c.serial }), fonts, images);
+  // Two-sided cards: the TapFX front, then the card's own side, for each card (the order a duplex printer wants).
+  const front = tpl.tapfxFront ? tapfxFrontLayout(tpl, content) : null;
+  for (const c of cards) {
+    if (front) await drawCard(doc, front, fonts, images);
+    await drawCard(doc, cardLayout(tpl, { ...content, link: c.link, serial: c.serial }), fonts, images);
+  }
   return { ok: true, pdf: await doc.save() };
 }

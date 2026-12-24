@@ -35,7 +35,15 @@ export default async function MyCardsPage({ searchParams }: { searchParams: Sear
             </Link>
           </p>
         </div>
-        <LinkButton href="/order">Order a card</LinkButton>
+        <div className="flex flex-wrap gap-2">
+          <LinkButton href="/my-cards/new/menu" variant="secondary">
+            + Free digital menu
+          </LinkButton>
+          <LinkButton href="/my-cards/new/business" variant="secondary">
+            + Free business card
+          </LinkButton>
+          <LinkButton href="/order">Order a card</LinkButton>
+        </div>
       </div>
       {activated && (
         <Alert kind="success">
@@ -97,7 +105,7 @@ export default async function MyCardsPage({ searchParams }: { searchParams: Sear
                     </td>
                     <td className="px-4 py-3 tabular-nums">{fmt.format(c.scans)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <Link href={hasLinkPage(c.type) && !c.stoppedAt ? `/my-cards/${c.serial}/page` : `/my-cards/${c.serial}`} className="font-medium text-primary hover:underline">
+                      <Link href={(c.type === "menu" || c.type === "business") && !c.stoppedAt ? `/my-cards/${c.serial}/edit` : hasLinkPage(c.type) && !c.stoppedAt ? `/my-cards/${c.serial}/page` : `/my-cards/${c.serial}`} className="font-medium text-primary hover:underline">
                         Edit
                       </Link>
                       {" · "}

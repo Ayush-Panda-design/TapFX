@@ -3,8 +3,11 @@ import { contrastRatio, textOn } from "@/lib/cards/qr-style";
 
 /** A multi-link page (guide pages 27 and 28). No server settings here, so the editor can use all of it. */
 
-/** Cards that have a multi-link page. A Common card opens one link (guide page 8). */
-export const hasLinkPage = (type: CardType) => type === "master" || type === "magic";
+/**
+ * Cards that open a page of their own: the multi-link page (Master, Magic), the business profile (Business, guide
+ * page 18) and the photo menu (Menu, guide page 14). A Common card opens one link (guide page 8).
+ */
+export const hasLinkPage = (type: CardType) => type === "master" || type === "magic" || type === "business" || type === "menu";
 
 export const PAGE_THEMES = ["light", "dark", "custom", "logo"] as const;
 export const BUTTON_SHAPES = ["pill", "rounded", "square"] as const;
@@ -41,6 +44,14 @@ export type PageLink = {
   icon?: string | null;
 };
 
+/** The free photo menu (guide page 14): the menu pages in order, and the owner's on/off switch. */
+export type MenuPart = {
+  /** page_images ids, in the order guests see them. */
+  pages: string[];
+  /** Switched off: guests see "This menu is not available" with the business contact. */
+  off: boolean;
+};
+
 export type PageDoc = {
   name: string;
   tagline: string;
@@ -58,9 +69,11 @@ export type PageDoc = {
   /** The one link shown first and larger ("highlight one link at the top"). */
   highlight: string | null;
   links: PageLink[];
+  /** Menu cards only. */
+  menu?: MenuPart;
 };
 
-export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30 } as const;
+export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30, menuPages: 12 } as const;
 
 export const THEME_COLOURS: Record<"light" | "dark", PageColours> = {
   light: { bg: "#ffffff", bg2: null, text: "#111827", button: "#0047ff", buttonText: "#ffffff" },
