@@ -2,8 +2,8 @@ import type { CardRow } from "@/db/schema";
 import { formatActivationCode } from "./activation";
 import { CARD_TYPE_LABEL, cardLink } from "./meta";
 
-/** Quote every cell; a leading = + - @ is neutralised so spreadsheets never run it as a formula. */
-const cell = (s: string) => `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+/** Quote every cell; a leading = + - @ is neutralised so spreadsheets never run it as a formula. A plain number like -1250 stays a number. */
+const cell = (s: string) => `"${(/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
 
 export const toCsv = (rows: string[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 

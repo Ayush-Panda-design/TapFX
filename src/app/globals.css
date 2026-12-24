@@ -26,6 +26,9 @@
   --success: #16a34a;
   --success-soft: #f0fdf4;
   --ring: #0047ff;
+  /* Report charts (sales and expenses), checked for colour-blind separation. */
+  --chart-sales: #0047ff;
+  --chart-expenses: #f47230;
 }
 
 /* Theme: follows the OS unless the user picked one (html[data-theme] is set by the toggle / boot script). */
@@ -46,6 +49,8 @@
     --success: #4ade80;
     --success-soft: #11230f;
     --ring: #4d82ff;
+    --chart-sales: #2e6bff;
+    --chart-expenses: #e76624;
     color-scheme: dark;
   }
   :root:not([data-theme="light"]) .theme-sun { display: inline; }
@@ -70,6 +75,8 @@
   --success: #4ade80;
   --success-soft: #11230f;
   --ring: #4d82ff;
+  --chart-sales: #2e6bff;
+  --chart-expenses: #e76624;
   color-scheme: dark;
 }
 
@@ -104,6 +111,8 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-ring: var(--ring);
+  --color-chart-sales: var(--chart-sales);
+  --color-chart-expenses: var(--chart-expenses);
   --color-electric-blue: var(--electric-blue);
   --color-sky-blue: var(--sky-blue);
   --color-deep-blue: var(--deep-blue);

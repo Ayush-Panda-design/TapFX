@@ -50,6 +50,13 @@
       "when": 1798099921804,
       "tag": "0006_multi_link_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798107675134,
+      "tag": "0007_reports_and_expenses",
+      "breakpoints": true
     }
   ]
 }

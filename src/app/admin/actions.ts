@@ -39,7 +39,7 @@ export async function addClient(_prev: AdminState, formData: FormData): Promise<
   } catch {
     return fail("That email already has an account.");
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { message: `${email} is now a client. They log in at /login with that email.` };
 }
 
@@ -53,5 +53,5 @@ export async function setRole(formData: FormData) {
     .update(schema.users)
     .set({ role: parsed.data.role })
     .where(and(eq(schema.users.id, parsed.data.userId), ne(schema.users.role, parsed.data.role)));
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }
