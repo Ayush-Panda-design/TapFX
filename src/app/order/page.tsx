@@ -13,8 +13,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Online payment arrives with roadmap step 4. Until then this page shows the chosen product and how to
- * order it directly. The chosen product comes from ?product= (request data), so it renders in <Suspense>
+ * Order page: pick a product, then checkout (/checkout). The chosen product comes from ?product= (request data), so it renders in <Suspense>
  * while the rest of the page stays static.
  */
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -74,10 +73,17 @@ async function Chosen({ searchParams }: { searchParams: SearchParams }) {
               </div>
             </>
           )}
-          <p className="mt-4 rounded-xl bg-primary-soft px-4 py-3 text-sm">
-            <span className="font-semibold">Online payment is opening soon.</span>{" "}
-            {hasContact() ? "Until then, contact us and we will take your order directly." : "Please check back shortly."}
-          </p>
+          {product ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <LinkButton href={`/checkout?product=${product.slug}`} className="h-12 px-7 text-base">
+                Continue to checkout
+              </LinkButton>
+              <span className="text-sm text-muted-foreground">Log in with your email, add your details and pay online.</span>
+            </div>
+          ) : (
+            <p className="mt-1 text-muted-foreground">Choose a product below to start your order.</p>
+          )}
+          {hasContact() && <p className="mt-5 text-sm text-muted-foreground">Prefer to order by phone or WhatsApp?</p>}
           <ContactButtons productName={product?.name} />
         </div>
       </Card>

@@ -417,7 +417,7 @@ export function QrDesigner({ mode, appUrl, saveAction, initial }: Props) {
             <div className="mt-4 rounded-xl bg-primary-soft p-4 text-sm">
               <p className="font-medium">Want to edit it after printing?</p>
               <p className="mt-1 text-muted-foreground">Create a free account to make dynamic codes, change the link any time and see who scans.</p>
-              <Link href="/signup" className="mt-3 inline-block font-medium text-primary hover:underline">
+              <Link href="/login" className="mt-3 inline-block font-medium text-primary hover:underline">
                 Create free account →
               </Link>
             </div>

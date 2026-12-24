@@ -11,6 +11,13 @@ const schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   /** Sender, e.g. "TapFX <no-reply@yourdomain.com>". Must be a domain verified with your email provider. */
   EMAIL_FROM: z.string().optional(),
+  /** Comma-separated emails that are admins. The only way to become one; removing an email takes effect at once. */
+  ADMIN_EMAILS: z.string().default(""),
+  /** Razorpay payment links. Without them online payment is off on the live site; locally and on previews a test gateway is used. */
+  RAZORPAY_KEY_ID: z.string().optional(),
+  RAZORPAY_KEY_SECRET: z.string().optional(),
+  /** Webhook secret set in the Razorpay dashboard for /api/payments/razorpay/webhook. */
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 });
 
 /**

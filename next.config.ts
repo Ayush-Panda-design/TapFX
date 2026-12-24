@@ -16,7 +16,7 @@ const csp = [
   `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://rzp.io https://*.razorpay.com",
   "frame-ancestors 'none'",
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  /** Pages from the old password login. */
+  async redirects() {
+    return ["/signup", "/forgot-password", "/reset-password", "/verify-email"].map((source) => ({ source, destination: "/login", permanent: false }));
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

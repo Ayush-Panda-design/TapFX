@@ -9,9 +9,11 @@ A full-stack QR code SaaS (brand name and tagline live in `src/lib/brand.ts`).
 - **Scan check**: every design is decoded with ZXing in the browser as you edit; unreliable designs are flagged before you print.
 - **Dynamic QR codes**: the code encodes a short link (`/r/AbC1234`) that redirects, so the destination can be edited after printing, paused or deleted.
 - **Scan analytics**: scans per day, unique scanners, countries, devices, OS, browsers, referrers. Bots and link-preview crawlers are filtered out.
-- **Accounts**: sign up / sign in, **email verification**, **password reset**, private per-user library, abuse reporting. Dynamic codes require a confirmed email.
+- **Accounts**: log in with a **6-digit code sent by email** (no passwords; the first login creates the account). Contact number saved with every account. **Three roles**: admin, client, customer, each with its own area (`/admin`, `/client`, `/dashboard`). Admins are the emails in `ADMIN_EMAILS` and also need an **authenticator app** code. Only the admin creates client logins.
 - **Email**: in development, emails are printed to the server console (no provider needed). In production set `RESEND_API_KEY` and `EMAIL_FROM` (Resend free tier; verify a sending domain first).
-- No payments yet. Limits live in `src/lib/limits.ts`.
+- **Online ordering** (`/order` → `/checkout`): choose a card, add its details and delivery address, pay online with **Razorpay Payment Links** (UPI, cards, net banking on Razorpay's own page). Prices always come from `src/lib/catalog.ts` on the server. A paid order is recorded **exactly once** (a conditional update, keyed by the Razorpay link, and a unique payment id), whether the customer returns to the site, the webhook arrives, or both. Customers follow their orders at `/orders` (status, tracking, design approval for Magic cards); the admin gets an email and a "new orders" alert, and updates status, courier and tracking at `/admin/orders`. Every status change emails the customer.
+- **Payments setup**: set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and in the Razorpay dashboard add a webhook to `<APP_URL>/api/payments/razorpay/webhook` for the event `payment_link.paid`. Without keys, local and preview sites use a **built-in test gateway** (`/pay/test/...`, no money moves); the live site refuses checkout until keys are set.
+- Plan limits for QR codes live in `src/lib/limits.ts`.
 
 ## Run it locally
 
@@ -40,14 +42,15 @@ npm run dev                       # http://localhost:3000
 src/
   app/
     page.tsx              public generator + marketing
-    (auth)/               login, signup, server actions
+    (auth)/               login (email code), admin security step, account details, server actions
+    admin/  client/       role areas (dashboard/ is the customer area)
     dashboard/            list, create, edit + analytics, pause/delete (all owner-scoped)
     r/[code]/route.ts     THE HOT PATH: lookup -> 302 redirect -> log scan after response
     report/               public abuse reporting
     proxy.ts              optimistic auth redirect (real checks are in requireUser)
   components/qr/          designer UI (live preview, scan check, export)
   lib/qr/                 pure QR engine: content payloads, renderer, styles (shared client + server)
-  lib/                    session, password (scrypt), rate limiter, analytics, UA parser, safe-url
+  lib/                    session + roles, login codes, authenticator codes, rate limiter, analytics, UA parser, safe-url
   db/                     Drizzle schema + client (PostgreSQL)
 ```
 
@@ -60,14 +63,15 @@ Design decisions worth knowing:
 
 ## Security (implemented)
 
-- Passwords: scrypt (N=2^15) with per-user salt; login does a dummy hash for unknown emails (no timing leak).
+- Login codes: 6 digits, 10 minutes, single use, at most 5 tries, and only valid in the browser that asked (tied to an httpOnly cookie). Only a keyed hash is stored. Login and sign-up are one step, so nobody can find out which emails have accounts.
+- Roles are checked on the server in every page and action (`requireRole`), not only by hiding links; another role is sent back to its own area. Admin rights come only from `ADMIN_EMAILS`, so a database edit can't make an admin.
+- Admin second step: RFC 6238 authenticator codes, each accepted once; admin sessions last 12 hours and are not extended. Lost phone: `npm run admin:reset-2fa -- <email>`.
 - Sessions: 256-bit random token in an `httpOnly`, `SameSite=Lax` (`Secure` in production) cookie; only its SHA-256 is stored.
 - Every query for user data is scoped by `user_id` (verified: another account gets "not found").
 - All input validated with Zod on the server; SVG output only ever contains validated hex colours and `data:` image logos.
-- Rate limits (DB-backed, atomic): sign-up, login (per IP and per email), QR creation, abuse reports.
+- Rate limits (DB-backed, atomic): code requests (per IP and per email), code checks, authenticator checks, QR creation, abuse reports.
 - Destinations: only `http(s)`, no embedded credentials, no loops to our own `/r/` links, and no private/internal addresses in production.
 - Analytics privacy: raw IPs are never stored; a salted, daily-rotating hash gives unique counts.
-- Email tokens: 256-bit, single use, only the SHA-256 stored; verify links expire in 24h, reset links in 1h. Confirming needs a button press (not page load) so mail scanners can't burn the link. "Forgot password" answers identically whether or not the account exists, and a reset signs out all sessions.
 - Headers: CSP, HSTS (prod), `X-Frame-Options`, `nosniff`, Referrer-Policy, Permissions-Policy, COOP.
 
 ## Deploying for free
@@ -80,7 +84,8 @@ Free tiers have quotas. Heavy scan traffic will outgrow them: plan to upgrade th
 
 ## Known gaps (not built yet)
 
-- Payments and plan limits (placeholder single plan in `src/lib/limits.ts`).
+- QR plan limits (placeholder single plan in `src/lib/limits.ts`); subscriptions arrive in step 11.
+- Refunds are made in the Razorpay dashboard and then marked here; there is no automatic refund sync yet.
 - Public REST API, bulk CSV creation, teams, custom domains, hosted landing pages.
 - Admin panel for abuse reports (they are stored in the `abuse_reports` table).
 - Scan analytics use SQL over raw events (fine to ~millions of rows); add daily rollups beyond that.

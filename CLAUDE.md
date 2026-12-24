@@ -13,6 +13,7 @@ Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/P
 ## Rules
 - **Read `node_modules/next/dist/docs/` before using a Next API** (this is Next 16: `params`/`searchParams` are Promises, `middleware` is `proxy`, `cookies()`/`headers()` are async).
 - Anything reading cookies, headers or the database must render under `<Suspense>` or a `loading.tsx`; code using `Date.now()` after request data needs `await connection()` first. Do not use `export const dynamic`.
+- Roles: admin, client, customer (`src/lib/roles.ts`). Every page **and** Server Action in `/admin`, `/client` or `/dashboard` starts with `requireRole(...)`; layouts alone are not enough. Admins come only from `ADMIN_EMAILS`.
 - **Every query touching user data must be scoped by `user_id`.** Never trust client input: re-validate with Zod in Server Actions.
 - Colours that reach SVG must pass `hexColor`; logos must be `data:` URIs. Never interpolate raw user strings into SVG.
 - QR engine changes (`src/lib/qr/`) must keep `npm test` green: tests render each design and decode it with ZXing. Do not add a design that fails the decode tests (a heart-shaped finder pupil was removed for this reason).
@@ -20,5 +21,6 @@ Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/P
 - Products, prices and card features live in `src/lib/catalog.ts` until the admin panel exists. Product photos are in `public/products/`.
 - Public pages are retail only: never link or mention the client area or bulk card tools on them (guide page 2).
 - After changing products or prices, regenerate the booklet PDF: `npm run dev`, then `npm run booklet:pdf`.
-- No payments yet; limits are in `src/lib/limits.ts`.
+- Payments: Razorpay Payment Links (`src/lib/payments.ts`). Only `markPaid` in `src/lib/orders/service.ts` may set an order paid; it must stay idempotent (one payment = one order). Never trust prices, amounts or status from the client or the return URL; re-check with Razorpay. The test gateway must never run in production.
+- QR limits are in `src/lib/limits.ts`.
 - Do not commit `.env.local` or `data/`.

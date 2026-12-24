@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       </p>
       <h2>What we collect</h2>
       <ul>
-        <li>Account details: your email address and, if you give it, your contact number.</li>
+        <li>Account details: your name, email address and contact number.</li>
         <li>Order details: the products you order, delivery name and address, and order status.</li>
         <li>Card and page content you add: links, logo, colours, menu photos and profile details.</li>
         <li>
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       <ul>
         <li>You can view and update your details in your account.</li>
         <li>You can ask us to delete your account and its data.</li>
-        <li>We use one cookie, to keep you logged in. Your light or dark theme choice is saved only on your own device.</li>
+        <li>We use cookies only to log you in and keep you logged in. Your light or dark theme choice is saved only on your own device.</li>
       </ul>
       <h2>Contact</h2>
       <p>

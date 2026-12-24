@@ -10,7 +10,7 @@ import { env } from "@/lib/env";
 import type { QrContentType } from "@/lib/qr/content";
 import { shortUrlFor } from "@/lib/qr/resolve";
 import { styleSchema } from "@/lib/qr/style";
-import { requireUser } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 import { saveQr } from "../actions";
 import { DangerZone } from "./danger-zone";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Edit QR code" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function QrDetailPage({ params, searchParams }: PageProps<"/dashboard/[id]">) {
-  const user = await requireUser();
+  const user = await requireRole("customer");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
 
