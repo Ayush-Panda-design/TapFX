@@ -5,14 +5,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { emailField } from "@/lib/email-field";
-import { newId } from "@/lib/ids";
 import { cancelLogin, finishLogin, setLoginNext, startLogin, takeLoginNext } from "@/lib/login-code";
 import { normalizePhone } from "@/lib/phone";
 import { rateLimit } from "@/lib/ratelimit";
 import { safeNext } from "@/lib/safe-next";
 import { clientIp } from "@/lib/request";
-import { effectiveRole, homeFor, isAdminEmail } from "@/lib/roles";
-import { createSession, destroyAllSessions, destroySession, getSession, requireLogin } from "@/lib/session";
+import { homeFor } from "@/lib/roles";
+import { createSession, destroySession, getSession, requireLogin } from "@/lib/session";
+import { signInVerifiedEmail } from "@/lib/sign-in";
 import { matchTotp } from "@/lib/totp";
 
 /** values: what was typed, so a failed submit can show it again (React clears the form after an action). */
@@ -51,30 +51,7 @@ export async function verifyCode(_prev: FormState, formData: FormData): Promise<
     };
   }
 
-  const { email } = result;
-  const now = Date.now();
-  let [user] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
-  if (!user) {
-    [user] = await db
-      .insert(schema.users)
-      .values({ id: newId(), email, name: "", role: "customer", emailVerifiedAt: now })
-      .onConflictDoUpdate({ target: schema.users.email, set: { emailVerifiedAt: now } })
-      .returning();
-  } else if (user.emailVerifiedAt === null) {
-    // First proof that this person controls the inbox (accounts made by the admin, or from the old sign-up form).
-    await db.update(schema.users).set({ emailVerifiedAt: now }).where(eq(schema.users.id, user.id));
-    await destroyAllSessions(user.id);
-  }
-
-  if (isAdminEmail(email)) {
-    await createSession(user.id, "admin-pending");
-    redirect("/login/verify");
-  }
-  await createSession(user.id);
-  const role = effectiveRole(user.email, user.role);
-  const next = safeNext(await takeLoginNext());
-  if (!(user.name && user.contactNumber)) redirect(next ? `/account?next=${encodeURIComponent(next)}` : "/account");
-  redirect(next ?? homeFor(role));
+  return signInVerifiedEmail(result.email, { next: await takeLoginNext() });
 }
 
 export async function useDifferentEmail() {
