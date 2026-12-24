@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { CardStatusBadge } from "@/components/card-view";
 import { formatWhen } from "@/components/order-view";
 import { Card } from "@/components/ui";
+import { ACTIVATION_MAX_FAILS, formatActivationCode } from "@/lib/cards/activation";
+import { formatRupees } from "@/lib/catalog";
 import { CARD_TYPE_LABEL, cardLink } from "@/lib/cards/meta";
 import { loadCardForAdmin } from "@/lib/cards/queries";
 import { orderNo } from "@/lib/orders/status";
 import { renderSvg } from "@/lib/qr/render";
 import { requireRole } from "@/lib/session";
-import { LinkForm, StopForm } from "./forms";
+import { LinkForm, RenewCodeForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Card" };
 
@@ -22,6 +24,7 @@ const ACTION_LABEL: Record<string, string> = {
   restarted: "Switched on again",
   activated: "Activated",
   transferred: "Transferred",
+  new_activation_code: "New activation code",
 };
 const OUTCOME_LABEL: Record<string, string> = { opened: "Opened the link", not_activated: "Not activated page", stopped: "Not active page", no_link: "No link page" };
 
@@ -31,7 +34,7 @@ export default async function AdminCardPage({ params }: { params: Promise<{ id: 
   if (!UUID.test(id)) notFound();
   const data = await loadCardForAdmin(id);
   if (!data) notFound();
-  const { card, owner, order, events, scans, stats } = data;
+  const { card, owner, client, transfer, order, events, scans, stats } = data;
   const link = cardLink(card);
   // The QR only ever holds our own short link, never user text.
   const svg = renderSvg(link, { ecc: "M" });
@@ -106,6 +109,38 @@ export default async function AdminCardPage({ params }: { params: Promise<{ id: 
                 <span className="text-muted-foreground">Nobody yet. A tap shows &ldquo;Log in to activate&rdquo;.</span>
               )}
             </p>
+            {client && (
+              <p className="mt-1 text-sm">
+                <span className="text-muted-foreground">{card.state === "with_client" ? "With client" : "Handed over by client"}:</span> {client.name || "No name"} · {client.email}
+                {client.contactNumber && <> · {client.contactNumber}</>}
+              </p>
+            )}
+            {transfer && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                <Link href="/admin/transfer" className="text-primary hover:underline">
+                  Transfer {transfer.number}
+                </Link>{" "}
+                to {transfer.toEmail} on {transfer.transferDate}
+                {transfer.saleAmount !== null && <> · sold for {formatRupees(transfer.saleAmount)}</>}
+              </p>
+            )}
+            {!card.ownerUserId && (
+              <div className="mt-4 space-y-2 border-t border-border pt-4">
+                <p className="text-sm">
+                  Activation code:{" "}
+                  {card.activationCode ? <span className="font-mono font-semibold tracking-wider">{formatActivationCode(card.activationCode)}</span> : <span className="text-muted-foreground">none yet</span>}
+                  {card.activationFails > 0 && (
+                    <span className={card.activationFails >= ACTIVATION_MAX_FAILS ? "text-danger" : "text-muted-foreground"}>
+                      {" "}
+                      · {card.activationFails} wrong {card.activationFails === 1 ? "try" : "tries"}
+                      {card.activationFails >= ACTIVATION_MAX_FAILS && ", locked until a new code is made"}
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-muted-foreground">Goes inside the card pack. The customer enters it once, after logging in, to make the card theirs.</p>
+                <RenewCodeForm id={card.id} />
+              </div>
+            )}
           </Card>
         </div>
       </div>
@@ -164,6 +199,12 @@ export default async function AdminCardPage({ params }: { params: Promise<{ id: 
               )}
               {e.action === "created" && e.detail.link && <span className="break-all">opens {e.detail.link}</span>}
               {e.action === "stopped" && e.detail.reason && <span>{e.detail.reason}</span>}
+              {e.action === "transferred" && (
+                <span>
+                  to {e.detail.to} ({e.detail.as}), transfer {e.detail.transfer}
+                </span>
+              )}
+              {e.action === "activated" && e.detail.owner && <span>now owned by {e.detail.owner}</span>}
               {e.byEmail && <span className="text-muted-foreground">by {e.byEmail}</span>}
             </li>
           ))}

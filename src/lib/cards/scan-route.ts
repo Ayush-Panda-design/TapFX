@@ -44,6 +44,8 @@ export async function handleCardScan(req: NextRequest, code: string) {
 
   // Temporary redirect (302, never cached), so a changed link works on the very next tap.
   if (status === "active") return NextResponse.redirect(card.destination!, { status: 302, headers: NO_STORE });
+  // Not activated yet: "Log in to activate" for this very card (guide page 25, steps 5 to 7).
+  if (status === "not_activated") return NextResponse.redirect(site(`/activate/${code}`), { status: 302, headers: NO_STORE });
   return NextResponse.redirect(site(`/card-status/${PAGE[status]}`), { status: 302, headers: NO_STORE });
 }
 

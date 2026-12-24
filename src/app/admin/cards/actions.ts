@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { checkCardDestination } from "@/lib/cards/destination";
-import { changeLink, restartCard, stopCard } from "@/lib/cards/service";
+import { changeLink, renewActivationCode, restartCard, stopCard } from "@/lib/cards/service";
 import { requireRole } from "@/lib/session";
 
 export type CardFormState = { error?: string; message?: string; values?: Record<string, string> } | undefined;
@@ -52,3 +52,13 @@ export async function restartCardAction(_prev: CardFormState, formData: FormData
   return { message: "Card switched on again." };
 }
 
+/** A new one-time activation code, e.g. for a lost card pack or after too many wrong tries. */
+export async function renewCodeAction(_prev: CardFormState, formData: FormData): Promise<CardFormState> {
+  const admin = await requireRole("admin");
+  const card = await loadCard(formData.get("id"));
+  if (!card) return { error: "Card not found." };
+  const code = await renewActivationCode(card, admin.id);
+  if (!code) return { error: "This card is already activated, so it has no activation code." };
+  revalidatePath(`/admin/cards/${card.id}`);
+  return { message: "New activation code made. The old one no longer works." };
+}

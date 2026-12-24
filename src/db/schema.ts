@@ -253,6 +253,32 @@ export const cardBatches = pgTable(
 );
 export type BatchRow = typeof cardBatches.$inferSelect;
 
+/** Cards moved by serial number (guide page 25): to a client for their customers, or straight to a customer. */
+export const cardTransfers = pgTable(
+  "card_transfers",
+  {
+    id: text("id").primaryKey(),
+    number: integer("number").notNull().generatedAlwaysAsIdentity({ startWith: 1 }),
+    toUserId: text("to_user_id").references(() => users.id, { onDelete: "set null" }),
+    /** Kept as typed, so the record survives if the account is deleted. */
+    toEmail: text("to_email").notNull(),
+    toRole: text("to_role", { enum: ["client", "customer"] }).notNull(),
+    contactNumber: text("contact_number"),
+    /** What the cards were sold for, in rupees, if they were sold. */
+    saleAmount: integer("sale_amount"),
+    /** Date of the sale or handover, YYYY-MM-DD (India time). */
+    transferDate: text("transfer_date").notNull(),
+    note: text("note"),
+    count: integer("count").notNull(),
+    firstSerial: text("first_serial").notNull(),
+    lastSerial: text("last_serial").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex("card_transfers_number_idx").on(t.number), index("card_transfers_to_idx").on(t.toUserId, t.createdAt), index("card_transfers_created_idx").on(t.createdAt)],
+);
+export type TransferRow = typeof cardTransfers.$inferSelect;
+
 export const cards = pgTable(
   "cards",
   {
@@ -269,6 +295,12 @@ export const cards = pgTable(
     clientUserId: text("client_user_id").references(() => users.id, { onDelete: "set null" }),
     orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
     batchId: text("batch_id").references(() => cardBatches.id, { onDelete: "set null" }),
+    /** The latest transfer to a client or customer. */
+    transferId: text("transfer_id").references(() => cardTransfers.id, { onDelete: "set null" }),
+    /** One-time code in the card pack (guide page 25), so a stranger cannot claim the card. Cleared once used. */
+    activationCode: text("activation_code"),
+    /** Wrong activation codes tried; at ACTIVATION_MAX_FAILS the card waits for a new code from the admin. */
+    activationFails: integer("activation_fails").notNull().default(0),
     /** Where a tap or scan goes while the card is active. */
     destination: text("destination"),
     /** Set when the admin stops the card; it then shows "This card is not active". */
@@ -287,6 +319,7 @@ export const cards = pgTable(
     index("cards_client_idx").on(t.clientUserId, t.createdAt),
     index("cards_order_idx").on(t.orderId),
     index("cards_batch_idx").on(t.batchId, t.number),
+    index("cards_transfer_idx").on(t.transferId, t.number),
   ],
 );
 export type CardRow = typeof cards.$inferSelect;
@@ -312,7 +345,7 @@ export const cardScans = pgTable(
 );
 
 /** History of every change to a card (guide page 23: "keep a history of every change"). */
-export const CARD_ACTIONS = ["created", "link_changed", "stopped", "restarted", "activated", "transferred"] as const;
+export const CARD_ACTIONS = ["created", "link_changed", "stopped", "restarted", "activated", "transferred", "new_activation_code"] as const;
 export const cardEvents = pgTable(
   "card_events",
   {
