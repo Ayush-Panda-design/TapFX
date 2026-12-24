@@ -1,0 +1,171 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CardStatusBadge } from "@/components/card-view";
+import { formatWhen } from "@/components/order-view";
+import { Card } from "@/components/ui";
+import { CARD_TYPE_LABEL, cardLink } from "@/lib/cards/meta";
+import { loadCardForAdmin } from "@/lib/cards/queries";
+import { orderNo } from "@/lib/orders/status";
+import { renderSvg } from "@/lib/qr/render";
+import { requireRole } from "@/lib/session";
+import { LinkForm, StopForm } from "./forms";
+
+export const metadata: Metadata = { title: "Card" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const ACTION_LABEL: Record<string, string> = {
+  created: "Created",
+  link_changed: "Link changed",
+  stopped: "Stopped",
+  restarted: "Switched on again",
+  activated: "Activated",
+  transferred: "Transferred",
+};
+const OUTCOME_LABEL: Record<string, string> = { opened: "Opened the link", not_activated: "Not activated page", stopped: "Not active page", no_link: "No link page" };
+
+export default async function AdminCardPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin");
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const data = await loadCardForAdmin(id);
+  if (!data) notFound();
+  const { card, owner, order, events, scans, stats } = data;
+  const link = cardLink(card);
+  // The QR only ever holds our own short link, never user text.
+  const svg = renderSvg(link, { ecc: "M" });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/admin/cards" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Cards
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl">{card.serial}</h1>
+          <CardStatusBadge card={card} />
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {CARD_TYPE_LABEL[card.type]} · created {formatWhen(card.createdAt)}
+          {order && (
+            <>
+              {" · "}
+              <Link href={`/admin/orders/${order.id}`} className="text-primary hover:underline">
+                order {orderNo(order.number)}
+              </Link>
+            </>
+          )}
+        </p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
+        <Card className="space-y-3 p-5 text-center">
+          <div className="mx-auto w-48 rounded-xl bg-white p-2 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+          <p className="font-mono text-xs break-all">{link}</p>
+          <a
+            href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
+            download={`${card.serial}.svg`}
+            className="inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Download QR (SVG)
+          </a>
+          <p className="text-xs text-muted-foreground">The QR and the NFC chip hold this link. It never changes; only where it opens does.</p>
+        </Card>
+
+        <div className="space-y-4">
+          <Card className="space-y-4 p-6">
+            <h2 className="text-lg">Opens</h2>
+            <LinkForm id={card.id} link={card.destination ?? ""} />
+          </Card>
+          <Card className="space-y-3 p-6">
+            <h2 className="text-lg">On or off</h2>
+            {card.stoppedAt ? (
+              <p className="text-sm">
+                Stopped {formatWhen(card.stoppedAt)}
+                {card.stopReason && <> · reason: {card.stopReason}</>}. A tap shows &ldquo;This card is not active&rdquo; with a support contact.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Stopping a card makes every tap show &ldquo;This card is not active&rdquo;. You can switch it on again at any time.</p>
+            )}
+            <StopForm id={card.id} stopped={!!card.stoppedAt} />
+          </Card>
+          <Card className="p-6">
+            <h2 className="text-lg">Owner</h2>
+            <p className="mt-2 text-sm">
+              {owner ? (
+                <>
+                  {owner.name || "No name"} · {owner.email}
+                  {owner.contactNumber && <> · {owner.contactNumber}</>}
+                  {card.activatedAt && <span className="text-muted-foreground"> · active since {formatWhen(card.activatedAt)}</span>}
+                </>
+              ) : (
+                <span className="text-muted-foreground">Nobody yet. A tap shows &ldquo;Log in to activate&rdquo;.</span>
+              )}
+            </p>
+          </Card>
+        </div>
+      </div>
+
+      <Card className="p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg">Scans</h2>
+          <p className="text-sm text-muted-foreground">
+            {stats.opened} opened · {stats.today} today · {stats.last30} in the last 30 days
+            {stats.lastAt && <> · last {formatWhen(stats.lastAt)}</>}
+          </p>
+        </div>
+        {scans.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No taps or scans yet.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead className="text-muted-foreground">
+                <tr>
+                  {["When", "Saw", "Device", "Country"].map((h) => (
+                    <th key={h} className="py-1.5 pr-4 font-medium">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {scans.map((s) => (
+                  <tr key={s.id}>
+                    <td className="py-1.5 pr-4 whitespace-nowrap tabular-nums">{formatWhen(s.ts)}</td>
+                    <td className="py-1.5 pr-4">{OUTCOME_LABEL[s.outcome]}</td>
+                    <td className="py-1.5 pr-4">
+                      {s.device} · {s.os}
+                      {s.isBot && " (bot)"}
+                    </td>
+                    <td className="py-1.5 pr-4">{s.country ?? "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card className="p-6">
+        <h2 className="text-lg">History</h2>
+        <ol className="mt-3 space-y-2 text-sm">
+          {events.map((e) => (
+            <li key={e.id} className="flex flex-wrap gap-x-3">
+              <span className="text-muted-foreground tabular-nums">{formatWhen(e.at)}</span>
+              <span className="font-medium">{ACTION_LABEL[e.action]}</span>
+              {e.action === "link_changed" && (
+                <span className="break-all">
+                  {e.detail.from ?? "no link"} → {e.detail.to}
+                </span>
+              )}
+              {e.action === "created" && e.detail.link && <span className="break-all">opens {e.detail.link}</span>}
+              {e.action === "stopped" && e.detail.reason && <span>{e.detail.reason}</span>}
+              {e.byEmail && <span className="text-muted-foreground">by {e.byEmail}</span>}
+            </li>
+          ))}
+        </ol>
+      </Card>
+    </div>
+  );
+}

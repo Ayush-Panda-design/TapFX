@@ -23,4 +23,6 @@ Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/P
 - After changing products or prices, regenerate the booklet PDF: `npm run dev`, then `npm run booklet:pdf`.
 - Payments: Razorpay Payment Links (`src/lib/payments.ts`). Only `markPaid` in `src/lib/orders/service.ts` may set an order paid; it must stay idempotent (one payment = one order). Never trust prices, amounts or status from the client or the return URL; re-check with Razorpay. The test gateway must never run in production.
 - QR limits are in `src/lib/limits.ts`.
+- Cards: a card's short link and serial never change once printed. Change cards only through `src/lib/cards/service.ts`, which writes the `card_events` history; scans go through `src/lib/cards/scan-route.ts` (302, `no-store`, scan recorded with `after()`). Card serial numbers come from the `card_number_seq` sequence, never from counting rows.
+- If `next dev` reloads every page in a loop, its Turbopack cache is stale: stop the server and move `.next/dev` aside.
 - Do not commit `.env.local` or `data/`.

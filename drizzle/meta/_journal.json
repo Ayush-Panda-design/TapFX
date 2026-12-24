@@ -22,6 +22,13 @@
       "when": 1798090874099,
       "tag": "0002_online_ordering",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798092499146,
+      "tag": "0003_card_records",
+      "breakpoints": true
     }
   ]
 }

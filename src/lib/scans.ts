@@ -29,21 +29,34 @@ function referrerHost(ref: string | null): string | null {
   }
 }
 
+/** The privacy-safe fields stored for every scan (QR codes and cards). */
+function scanFields(s: Omit<ScanInput, "qrId">) {
+  const ua = parseUserAgent(s.userAgent);
+  return {
+    ts: Date.now(),
+    country: s.country && /^[A-Za-z]{2}$/.test(s.country) ? s.country.toUpperCase() : null,
+    device: ua.device,
+    os: ua.os,
+    browser: ua.browser,
+    referrer: referrerHost(s.referrer),
+    visitor: visitorHash(s.ip, s.userAgent),
+    isBot: ua.isBot,
+  };
+}
+
+/** A tap or scan of a TapFX card. Runs after the response is sent, so it never slows the visitor down. */
+export async function recordCardScan(s: Omit<ScanInput, "qrId"> & { cardId: string; outcome: (typeof schema.CARD_SCAN_OUTCOMES)[number] }): Promise<void> {
+  try {
+    await db.insert(schema.cardScans).values({ cardId: s.cardId, outcome: s.outcome, ...scanFields(s) });
+  } catch (err) {
+    console.error("card scan record failed", err);
+  }
+}
+
 /** Runs after the redirect response is sent (via `after()`), so it never slows down a scan. */
 export async function recordScan(s: ScanInput): Promise<void> {
   try {
-    const ua = parseUserAgent(s.userAgent);
-    await db.insert(schema.scanEvents).values({
-      qrId: s.qrId,
-      ts: Date.now(),
-      country: s.country && /^[A-Za-z]{2}$/.test(s.country) ? s.country.toUpperCase() : null,
-      device: ua.device,
-      os: ua.os,
-      browser: ua.browser,
-      referrer: referrerHost(s.referrer),
-      visitor: visitorHash(s.ip, s.userAgent),
-      isBot: ua.isBot,
-    });
+    await db.insert(schema.scanEvents).values({ qrId: s.qrId, ...scanFields(s) });
   } catch (err) {
     // Analytics must never break a redirect.
     console.error("scan record failed", err);

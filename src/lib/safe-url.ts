@@ -19,7 +19,7 @@ export function assertDestinationAllowed(destination: string): void {
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
 
   const own = new URL(env.APP_URL).hostname.toLowerCase();
-  if (host === own && u.pathname.startsWith("/r/")) throw new Error("A QR code cannot point to another short link on this site");
+  if (host === own && /^\/[rcv]\//.test(u.pathname)) throw new Error("A QR code cannot point to another short link on this site");
 
   if (env.NODE_ENV === "production") {
     const internal =
