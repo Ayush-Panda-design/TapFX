@@ -1,5 +1,6 @@
 import { bigint, boolean, customType, index, integer, jsonb, pgSequence, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import type { PageDoc } from "../lib/pages/doc";
+import { AI_FEATURES, PLAN_KINDS } from "../lib/ai/features";
 import { EXPENSE_CATEGORIES } from "../lib/reports/expenses";
 
 const now = () => Date.now();
@@ -462,3 +463,95 @@ export const expenses = pgTable(
   (t) => [index("expenses_date_idx").on(t.date)],
 );
 export type ExpenseRow = typeof expenses.$inferSelect;
+
+// ---------------------------------------------------------------------------------------------------
+// AI features and subscriptions (roadmap step 11, guide pages 10, 11, 16, 20 and 21). The AI only writes drafts
+// that a person edits and copies; nothing is ever posted by itself. A Master or Magic card gets free AI months
+// from activation; after that, and for the smart menu, the owner needs a subscription.
+// ---------------------------------------------------------------------------------------------------
+
+export { AI_FEATURES, type AiFeature, PLAN_KINDS, type PlanKind } from "../lib/ai/features";
+
+/** A paid plan period. Bought as an order (so payment and reports work as for cards); one order gives one period. */
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: PLAN_KINDS }).notNull(),
+    /** The catalogue plan that was bought, e.g. "review-12m". */
+    plan: text("plan").notNull(),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    startsAt: ms("starts_at").notNull(),
+    endsAt: ms("ends_at").notNull(),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex("subscriptions_order_idx").on(t.orderId), index("subscriptions_user_idx").on(t.userId, t.kind, t.endsAt)],
+);
+export type SubscriptionRow = typeof subscriptions.$inferSelect;
+
+/** The admin's switch and daily limit per AI feature (guide page 20). A missing row means the default in lib/ai/features.ts. */
+export const aiSettings = pgTable("ai_settings", {
+  feature: text("feature", { enum: AI_FEATURES }).primaryKey(),
+  enabled: boolean("enabled").notNull(),
+  /** Drafts per card per day (India time). */
+  dailyLimit: integer("daily_limit").notNull(),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: ms("updated_at").notNull().$defaultFn(now),
+});
+
+/** "Instructions per business" (guide page 20): what the AI should know when it writes for this card. */
+export const aiProfiles = pgTable("ai_profiles", {
+  cardId: text("card_id")
+    .primaryKey()
+    .references(() => cards.id, { onDelete: "cascade" }),
+  /** e.g. "cafe", "salon": a few words, typed by the owner. */
+  businessType: text("business_type").notNull().default(""),
+  tone: text("tone", { enum: ["friendly", "formal"] }).notNull().default("friendly"),
+  /** Words to avoid, comma separated. */
+  avoid: text("avoid").notNull().default(""),
+  /** The owner's own replies (Magic cards can choose Hindi). */
+  language: text("language", { enum: ["en", "hi"] }).notNull().default("en"),
+  /** The owner's switch for "Help me write" on their page. */
+  reviewHelp: boolean("review_help").notNull().default(true),
+  updatedAt: ms("updated_at").notNull().$defaultFn(now),
+});
+export type AiProfileRow = typeof aiProfiles.$inferSelect;
+
+/** One row per AI call, for limits, cost and the safety log (guide page 20: "admin sees usage and cost"). Texts are not kept. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    cardId: text("card_id").references(() => cards.id, { onDelete: "cascade" }),
+    feature: text("feature", { enum: AI_FEATURES }).notNull(),
+    /** ok: a draft was shown. failed: the AI service did not answer. blocked: abusive text was stopped. */
+    status: text("status", { enum: ["ok", "failed", "blocked"] }).notNull(),
+    model: text("model"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    /** US dollars × 1,000,000 (the AI service bills in dollars). */
+    costMicros: integer("cost_micros").notNull().default(0),
+    /** Why it failed or was blocked, in a few words. */
+    note: text("note"),
+    ts: ms("ts").notNull(),
+  },
+  (t) => [index("ai_usage_card_idx").on(t.cardId, t.feature, t.ts), index("ai_usage_ts_idx").on(t.ts)],
+);
+
+/** Reminder emails already sent before the free AI months end (14 and 3 days before), so each goes once. */
+export const aiReminders = pgTable(
+  "ai_reminders",
+  {
+    cardId: text("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    days: integer("days").notNull(),
+    /** The end of the free period it was about: a card that changes hands gets a new one. */
+    periodEnd: ms("period_end").notNull(),
+    sentAt: ms("sent_at").notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex("ai_reminders_idx").on(t.cardId, t.days, t.periodEnd)],
+);

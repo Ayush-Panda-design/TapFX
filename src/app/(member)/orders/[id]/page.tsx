@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { History, OrderDetails, Progress, StatusBadge } from "@/components/order-view";
 import { Alert, Button, Card, LinkButton } from "@/components/ui";
-import { formatRupees } from "@/lib/catalog";
+import { formatRupees, planById } from "@/lib/catalog";
 import { canStillPay } from "@/lib/orders/queries";
 import { orderNo } from "@/lib/orders/status";
 import { requireUser } from "@/lib/session";
@@ -45,11 +45,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      {order.status === "paid" && <Alert kind="success">Thank you! Your payment was received. We&apos;ll email you at each step.</Alert>}
+      {order.status === "paid" && <Alert kind="success">Thank you! Your payment was received.{" "}{planById(order.product) ? <>Your plan is active now. <Link href="/my-cards/subscription" className="font-medium underline">See it</Link></> : <>We&apos;ll email you at each step.</>}</Alert>}
       {order.status === "pending_payment" && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
           <p>{canPay ? "This order isn't paid yet." : "This checkout has expired. Start a new order to pay."}</p>
-          {canPay ? <LinkButton href={order.paymentUrl!}>Pay {formatRupees(order.total)}</LinkButton> : <LinkButton href={`/order?product=${order.product}`}>Order again</LinkButton>}
+          {canPay ? <LinkButton href={order.paymentUrl!}>Pay {formatRupees(order.total)}</LinkButton> : <LinkButton href={planById(order.product) ? "/my-cards/subscription" : `/order?product=${order.product}`}>{planById(order.product) ? "Subscription" : "Order again"}</LinkButton>}
         </Card>
       )}
       {order.status === "waiting_approval" && (

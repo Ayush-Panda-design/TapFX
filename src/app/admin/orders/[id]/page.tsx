@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { History, OrderDetails, Progress, StatusBadge, formatWhen } from "@/components/order-view";
 import { CardStatusBadge } from "@/components/card-view";
 import { Alert, Card, LinkButton } from "@/components/ui";
+import { planById } from "@/lib/catalog";
 import { cardLink, opensLabel } from "@/lib/cards/meta";
 import { printDomainWarning } from "@/lib/cards/print-domain";
 import { cardsForOrder } from "@/lib/cards/queries";
@@ -32,6 +33,8 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const digital = order.product === "menu" || order.product === "business";
   const [printCard] = order.forCardId ? await db.select().from(schema.cards).where(eq(schema.cards.id, order.forCardId)).limit(1) : [];
   const domainWarning = printDomainWarning();
+  const plan = !!planById(order.product);
+  const [sub] = plan ? await db.select().from(schema.subscriptions).where(eq(schema.subscriptions.orderId, order.id)).limit(1) : [];
   const events = await db
     .select({ status: schema.orderEvents.status, note: schema.orderEvents.note, at: schema.orderEvents.at })
     .from(schema.orderEvents)
@@ -62,10 +65,19 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <p className="mt-1 mb-4 text-sm text-muted-foreground">
             The customer gets an email at every status change. Refunds are made in the Razorpay dashboard; then mark the order Refunded here.
           </p>
-          <UpdateOrderForm id={order.id} status={order.status} courier={order.courier ?? ""} trackingNo={order.trackingNo ?? ""} />
+          <UpdateOrderForm id={order.id} plan={plan} status={order.status} courier={order.courier ?? ""} trackingNo={order.trackingNo ?? ""} />
         </Card>
       )}
-      {order.status !== "pending_payment" && order.status !== "cancelled" && order.status !== "refunded" && (
+      {plan && (
+        <Card className="p-6">
+          <h2 className="text-lg">Plan</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {sub ? (sub.endsAt <= sub.startsAt ? "Ended before it started (cancelled or refunded)." : `Active from ${formatWhen(sub.startsAt)} to ${formatWhen(sub.endsAt)}. Nothing to deliver.`) : "Starts when the payment is confirmed. Nothing to deliver."}{" "}
+            Cancelling or refunding the order ends the plan at once.
+          </p>
+        </Card>
+      )}
+      {!plan && order.status !== "pending_payment" && order.status !== "cancelled" && order.status !== "refunded" && (
         <Card className="p-6">
           <h2 className="text-lg">Cards</h2>
           {digital ? (

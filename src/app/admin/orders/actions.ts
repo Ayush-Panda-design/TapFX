@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { createCards } from "@/lib/cards/service";
-import { ADMIN_STATUSES } from "@/lib/orders/status";
+import { planById } from "@/lib/catalog";
+import { ADMIN_STATUSES, PLAN_STATUSES } from "@/lib/orders/status";
 import { changeStatus } from "@/lib/orders/service";
 import { createPagesForOrder } from "@/lib/pages/service";
 import { requireRole } from "@/lib/session";
@@ -29,6 +30,10 @@ export async function updateOrder(_prev: UpdateState, formData: FormData): Promi
   const { id, status, courier, trackingNo, note } = parsed.data;
   const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
   if (!order || order.status === "pending_payment") return { error: "Only paid orders can be updated.", values };
+  if (planById(order.product)) {
+    if (!PLAN_STATUSES.includes(status as (typeof PLAN_STATUSES)[number])) return { error: "A plan order can only be Paid, Cancelled or Refunded.", values };
+    if (status === "paid" && order.status !== "paid") return { error: "An ended plan can't be started again here. The customer can buy it again.", values };
+  }
   if (status === "shipped" && !trackingNo) return { error: "Add the tracking number before marking it shipped.", values };
   await changeStatus(order, status as (typeof ADMIN_STATUSES)[number], { byUserId: admin.id, note, courier: courier || null, trackingNo: trackingNo || null });
   revalidatePath(`/admin/orders/${id}`);

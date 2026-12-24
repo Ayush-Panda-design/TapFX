@@ -33,7 +33,7 @@ export function menuDoc(base: PageDoc | null, f: MenuForm, newId: () => string):
   let links = setLink(doc.links, "call", "Call us", { value: f.phone }, newId);
   links = setLink(links, "whatsapp", "WhatsApp", { value: f.whatsapp ? f.phone : "" }, newId);
   links = setLink(links, "location", "Find us", { value: f.map }, newId);
-  return { ...doc, name: one(f.name, L.name), logo: f.logo, links, menu: { pages: f.pages.slice(0, L.menuPages), off: f.off } };
+  return { ...doc, name: one(f.name, L.name), logo: f.logo, links, menu: { ...doc.menu, pages: f.pages.slice(0, L.menuPages), off: f.off } };
 }
 
 export type BusinessForm = { photo: string | null; name: string; business: string; about: string; phone: string; email: string; whatsapp: boolean };

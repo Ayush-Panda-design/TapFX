@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { PageView } from "@/components/link-page/page-view";
 import { TapCounter } from "@/components/link-page/tap-counter";
+import { pageAiFlags } from "@/lib/ai/drafts";
 import { SHORT_CODE_RE } from "@/lib/ids";
 import { pageImageUrl } from "@/lib/pages/doc";
 import { loadPlatforms, loadPublicPage } from "@/lib/pages/service";
@@ -50,9 +51,10 @@ async function Content({ params }: { params: Params }) {
   // What a client has prepared stays private until the customer activates the card.
   if (page.state !== "active") redirect(`/activate/${code}`);
   if (!page.doc) redirect("/card-status/no-link");
+  const [platforms, ai] = await Promise.all([loadPlatforms(), pageAiFlags({ ...page, id: page.cardId }, page.doc)]);
   return (
     <>
-      <PageView doc={page.doc} platforms={await loadPlatforms()} poweredBy={page.poweredBy ?? true} code={code} />
+      <PageView doc={page.doc} platforms={platforms} poweredBy={page.poweredBy ?? true} code={code} reviewHelp={ai.reviewHelp} smartMenu={ai.smartMenu} />
       <TapCounter code={code} />
     </>
   );

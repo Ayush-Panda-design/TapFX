@@ -203,3 +203,36 @@ export function formatRupees(amount: number): string {
 
 /** Delivery charge per order in rupees (0 = free delivery). PLACEHOLDER: set the real charge before launch. */
 export const DELIVERY_CHARGE = 0;
+
+/**
+ * Subscriptions (guide pages 16 and 20). "AI plan, free months, subscription price" are set in admin later; until
+ * then they live here. One plan covers all of the owner's cards of that kind. PRICES ARE PLACEHOLDERS.
+ */
+export type PlanId = "review-1m" | "review-12m" | "menu-1m" | "menu-12m";
+export type Plan = { id: PlanId; kind: "review" | "menu"; months: number; price: number; offerPrice: number };
+
+export const PLANS: Plan[] = [
+  { id: "review-1m", kind: "review", months: 1, price: 299, offerPrice: 199 },
+  { id: "review-12m", kind: "review", months: 12, price: 2999, offerPrice: 1999 },
+  { id: "menu-1m", kind: "menu", months: 1, price: 499, offerPrice: 299 },
+  { id: "menu-12m", kind: "menu", months: 12, price: 4999, offerPrice: 2999 },
+];
+
+export const PLAN_INFO: Record<Plan["kind"], { name: string; cards: string; features: string[] }> = {
+  review: {
+    name: "AI review plan",
+    cards: "Master and Magic cards",
+    features: ["Review writing help for your customers", "Review reply helper in AI tools", "Drafts in your customers' language (Magic cards)"],
+  },
+  menu: {
+    name: "Smart menu plan",
+    cards: "Digital menu cards",
+    features: ["AI turns your menu photo into items and prices", "Prices, sold out, veg and non-veg from your phone", "Menu in Hindi, item descriptions and \"Goes well with\""],
+  },
+};
+
+/** Free AI months from the day a card is activated (guide page 20). Other cards get none. */
+export const FREE_AI_MONTHS: Partial<Record<Product["slug"], number>> = { master: 2, magic: 3 };
+
+export const planById = (id: string): Plan | undefined => PLANS.find((p) => p.id === id);
+export const planName = (p: Plan) => `${PLAN_INFO[p.kind].name}, ${p.months === 1 ? "1 month" : `${p.months} months`}`;

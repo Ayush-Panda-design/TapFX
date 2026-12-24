@@ -44,13 +44,42 @@ export type PageLink = {
   icon?: string | null;
 };
 
-/** The free photo menu (guide page 14): the menu pages in order, and the owner's on/off switch. */
+/** One dish or drink of the smart menu (guide page 16). */
+export type MenuItem = {
+  id: string;
+  name: string;
+  category: string;
+  /** Whole rupees; null when the menu shows no price. */
+  price: number | null;
+  /** The green or red mark; null when it is not said. */
+  veg: "veg" | "nonveg" | null;
+  /** Off: "Sold out". */
+  available: boolean;
+  description: string;
+  /** "Goes well with": another item's id. */
+  pair: string | null;
+  /** The Hindi version, for guests who choose it. */
+  hi?: { name: string; description: string };
+};
+
+/**
+ * The menu (guide pages 14 and 16): the photos in order and the owner's on/off switch, free; with the smart menu plan,
+ * also a list of items that guests see instead of the photos.
+ */
 export type MenuPart = {
   /** page_images ids, in the order guests see them. */
   pages: string[];
   /** Switched off: guests see "This menu is not available" with the business contact. */
   off: boolean;
+  /** Guests see the item list instead of the photos (only while the owner's smart menu plan is active). */
+  smart?: boolean;
+  items?: MenuItem[];
+  /** Category names in Hindi. */
+  categoriesHi?: { name: string; hi: string }[];
 };
+
+/** Categories in the order their first item appears. */
+export const menuCategories = (items: MenuItem[]) => [...new Set(items.map((x) => x.category))];
 
 export type PageDoc = {
   name: string;
@@ -73,7 +102,7 @@ export type PageDoc = {
   menu?: MenuPart;
 };
 
-export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30, menuPages: 12 } as const;
+export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30, menuPages: 12, menuItems: 300, itemName: 80, itemDescription: 140, category: 40, price: 100_000 } as const;
 
 export const THEME_COLOURS: Record<"light" | "dark", PageColours> = {
   light: { bg: "#ffffff", bg2: null, text: "#111827", button: "#0047ff", buttonText: "#ffffff" },

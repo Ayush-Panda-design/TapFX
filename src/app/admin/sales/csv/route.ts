@@ -6,7 +6,7 @@ import { salesFilters } from "@/lib/reports/filters";
 import { loadMonthReport } from "@/lib/reports/queries";
 import { requireRole } from "@/lib/session";
 
-const KIND = { order: "Online order", refund: "Refund", transfer: "Transfer sale" } as const;
+const KIND = { order: "Online order", refund: "Refund", transfer: "Transfer sale", subscription: "Subscription" } as const;
 
 /**
  * One month of sales and expenses for Excel (guide page 30). Money in is positive and money out negative,

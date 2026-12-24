@@ -64,6 +64,13 @@
       "when": 1798109281757,
       "tag": "0008_free_menus_and_business_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798115647891,
+      "tag": "0009_ai_and_subscriptions",
+      "breakpoints": true
     }
   ]
 }

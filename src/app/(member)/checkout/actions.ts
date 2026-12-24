@@ -9,9 +9,9 @@ import { newId } from "@/lib/ids";
 import { loadOwnCard } from "@/lib/cards/queries";
 import { ORDER_FIELDS } from "@/lib/orders/fields";
 import { quote } from "@/lib/orders/pricing";
-import { orderNo } from "@/lib/orders/status";
 import { parseQuantity, validateDelivery, validateFields } from "@/lib/orders/validate";
-import { createPaymentLink, paymentMode } from "@/lib/payments";
+import { paymentUrlFor } from "@/lib/orders/pay";
+import { paymentMode } from "@/lib/payments";
 import { rateLimit } from "@/lib/ratelimit";
 import { requireUser } from "@/lib/session";
 
@@ -79,26 +79,12 @@ export async function createOrder(_prev: CheckoutState, formData: FormData): Pro
       .then((r) => r[0]));
   if (!order) return fail("Something went wrong. Please try again.");
   if (order.status !== "pending_payment") redirect(`/orders/${order.id}`);
-  if (order.paymentUrl && (order.paymentExpiresAt ?? 0) > Date.now() + 60_000) redirect(order.paymentUrl);
-
-  let link;
+  let url;
   try {
-    link = await createPaymentLink({
-      id: order.id,
-      number: order.number,
-      total: order.total,
-      email: order.email,
-      name: delivery.values.fullName,
-      contact: delivery.values.contactNumber,
-      description: `TapFX order ${orderNo(order.number)}: ${order.productName} x ${order.quantity}`,
-    });
+    url = await paymentUrlFor(order, { name: delivery.values.fullName, contact: delivery.values.contactNumber });
   } catch (e) {
     console.error(e);
     return fail("We couldn't start the payment. Please try again in a minute.");
   }
-  await db
-    .update(schema.orders)
-    .set({ gateway: link.gateway, gatewayRef: link.ref, paymentUrl: link.url, paymentExpiresAt: link.expiresAt, updatedAt: Date.now() })
-    .where(and(eq(schema.orders.id, order.id), eq(schema.orders.status, "pending_payment")));
-  redirect(link.url);
+  redirect(url);
 }

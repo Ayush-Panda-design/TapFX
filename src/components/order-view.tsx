@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- uploaded logos are data: URIs, which next/image does not optimise */
 import type { OrderRow } from "@/db/schema";
-import { formatRupees } from "@/lib/catalog";
+import { formatRupees, planById } from "@/lib/catalog";
 import { DELIVERY_FIELDS, ORDER_FIELDS } from "@/lib/orders/fields";
 import { STATUS_LABEL, progressFor } from "@/lib/orders/status";
 import { Card } from "./ui";
@@ -22,7 +22,7 @@ export function StatusBadge({ status }: { status: OrderRow["status"] }) {
 
 /** Paid → … → Delivered, with the current step highlighted. */
 export function Progress({ order }: { order: OrderRow }) {
-  if (order.status === "pending_payment" || order.status === "cancelled" || order.status === "refunded") return null;
+  if (order.status === "pending_payment" || order.status === "cancelled" || order.status === "refunded" || planById(order.product)) return null;
   const steps = progressFor(order.product);
   const at = steps.indexOf(order.status);
   return (
@@ -67,6 +67,20 @@ export function OrderDetails({ order }: { order: OrderRow }) {
       return [f.label, v];
     });
   const d = order.delivery;
+  if (planById(order.product))
+    return (
+      <Card className="space-y-4 p-6">
+        <h2 className="text-lg">Plan</h2>
+        <Rows
+          rows={[
+            ["Plan", order.productName],
+            ["Total", <strong key="t">{formatRupees(order.total)}</strong>],
+            ["Email", order.email],
+            ["Delivery", "Nothing to deliver: the plan starts as soon as the payment is confirmed."],
+          ]}
+        />
+      </Card>
+    );
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card className="space-y-4 p-6">

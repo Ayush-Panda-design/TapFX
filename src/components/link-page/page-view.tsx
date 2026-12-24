@@ -8,12 +8,29 @@ import { FONT_FAMILY, pageFontVars } from "@/lib/pages/fonts";
 import { checkLink, linkHref, type Platform } from "@/lib/pages/platforms";
 import { CopyUpi } from "./copy-upi";
 import { PlatformIcon } from "./icons";
+import { SmartMenu } from "./smart-menu";
 
 /**
  * One multi-link page (guide page 27). Visitors and the editor's live preview both get exactly this, so what the
  * owner sees is what goes live. `code` is the card's short code; without it, this is a preview.
  */
-export function PageView({ doc, platforms, poweredBy, code }: { doc: PageDoc; platforms: Platform[]; poweredBy: boolean; code?: string }) {
+export function PageView({
+  doc,
+  platforms,
+  poweredBy,
+  code,
+  reviewHelp = false,
+  smartMenu = false,
+}: {
+  doc: PageDoc;
+  platforms: Platform[];
+  poweredBy: boolean;
+  code?: string;
+  /** The Google review button opens the "Help me write" screen first (guide page 21). */
+  reviewHelp?: boolean;
+  /** Show the smart menu's item list instead of the photos (only while the owner's plan is active). */
+  smartMenu?: boolean;
+}) {
   const { colours: c } = doc;
   const preview = !code;
   const byId = new Map(platforms.map((p) => [p.id, p]));
@@ -69,7 +86,12 @@ export function PageView({ doc, platforms, poweredBy, code }: { doc: PageDoc; pl
         </h1>
         {doc.tagline && <p className="mt-1 text-center text-sm">{doc.tagline}</p>}
         {doc.about && <p className="mt-3 text-center text-sm whitespace-pre-line">{doc.about}</p>}
-        {doc.menu && <MenuPages menu={doc.menu} name={doc.name} preview={preview} />}
+        {doc.menu &&
+          (smartMenu && !doc.menu.off && doc.menu.items?.length ? (
+            <SmartMenu items={doc.menu.items} categoriesHi={doc.menu.categoriesHi} preview={preview} />
+          ) : (
+            <MenuPages menu={doc.menu} name={doc.name} preview={preview} />
+          ))}
 
         <ul className={`mt-6 grid w-full gap-3 ${grid ? "grid-cols-2" : ""} ${doc.menu ? "max-w-md" : ""}`}>
           {links.map((l) => {
@@ -77,7 +99,8 @@ export function PageView({ doc, platforms, poweredBy, code }: { doc: PageDoc; pl
             const checked = checkLink(l, platform);
             if (!preview && checked.state !== "ok") return null;
             const link = checked.state === "ok" ? checked.link : l;
-            const href = preview ? undefined : l.platform === "contact" ? `/p/${code}/contact/${l.id}` : (linkHref(link, platform?.urlFormat) ?? undefined);
+            const helper = reviewHelp && l.platform === "google_review";
+            const href = preview ? undefined : l.platform === "contact" ? `/p/${code}/contact/${l.id}` : helper ? `/p/${code}/review?l=${l.id}` : (linkHref(link, platform?.urlFormat) ?? undefined);
             const web = href?.startsWith("https:");
             const top = l.id === doc.highlight;
             const inner = (

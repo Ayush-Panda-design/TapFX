@@ -19,6 +19,7 @@
     "admin:reset-2fa": "tsx --env-file=.env.local scripts/reset-admin-2fa.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@zxing/library": "^0.23.0",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",

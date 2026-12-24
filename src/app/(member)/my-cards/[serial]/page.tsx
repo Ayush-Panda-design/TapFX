@@ -74,6 +74,11 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
                   <LinkButton href={`/my-cards/${card.serial}/page`} variant="secondary">
                     Colours and buttons
                   </LinkButton>
+                  {card.type === "menu" && (
+                    <LinkButton href={`/my-cards/${card.serial}/menu-items`} variant="secondary">
+                      Smart menu
+                    </LinkButton>
+                  )}
                   {card.opens === "page" && (
                     <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
                       Open {what} ↗
@@ -87,6 +92,11 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
               {multi && !digital && (
                 <div className="flex flex-wrap gap-2">
                   <LinkButton href={`/my-cards/${card.serial}/page`}>Edit multi-link page</LinkButton>
+                  {(card.type === "master" || card.type === "magic") && (
+                    <LinkButton href={`/my-cards/ai?card=${card.serial}`} variant="secondary">
+                      AI tools
+                    </LinkButton>
+                  )}
                   {card.opens === "page" && (
                     <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
                       View my page ↗

@@ -33,6 +33,14 @@ export default async function MyCardsPage({ searchParams }: { searchParams: Sear
             <Link href="/orders" className="text-primary hover:underline">
               My orders
             </Link>
+            {" · "}
+            <Link href="/my-cards/ai" className="text-primary hover:underline">
+              AI tools
+            </Link>
+            {" · "}
+            <Link href="/my-cards/subscription" className="text-primary hover:underline">
+              Subscription
+            </Link>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

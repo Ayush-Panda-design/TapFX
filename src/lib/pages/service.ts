@@ -82,7 +82,7 @@ const imageIds = (...docs: (PageDoc | null | undefined)[]) =>
 /** The published copy: switched-on, filled-in links only, each one checked. Or the first problem, in words. */
 export function preparePublish(doc: PageDoc, platforms: Platform[]): { ok: true; doc: PageDoc } | { ok: false; error: string; linkId?: string } {
   if (!doc.name) return { ok: false, error: doc.menu ? "Add the name of your restaurant or shop." : "Add your business name before you publish." };
-  if (doc.menu && !doc.menu.pages.length) return { ok: false, error: "Add a photo of your menu before you save." };
+  if (doc.menu && !doc.menu.pages.length && !(doc.menu.smart && doc.menu.items?.length)) return { ok: false, error: "Add a photo of your menu before you save." };
   const byId = new Map(platforms.map((x) => [x.id, x]));
   const links: PageLink[] = [];
   for (const l of doc.links) {
@@ -230,7 +230,7 @@ export async function createPagesForOrder(tx: Tx, cards: Pick<CardRow, "id" | "t
 /** A card's published page, for visitors. Drafts are never read here. */
 export async function loadPublicPage(shortCode: string) {
   const [row] = await db
-    .select({ cardId: c.id, state: c.state, stoppedAt: c.stoppedAt, doc: p.published, poweredBy: p.poweredBy })
+    .select({ cardId: c.id, type: c.type, state: c.state, stoppedAt: c.stoppedAt, ownerUserId: c.ownerUserId, activatedAt: c.activatedAt, doc: p.published, poweredBy: p.poweredBy })
     .from(c)
     .leftJoin(p, eq(p.cardId, c.id))
     .where(eq(c.shortCode, shortCode))
