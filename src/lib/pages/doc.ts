@@ -3,8 +3,11 @@ import { contrastRatio, textOn } from "@/lib/cards/qr-style";
 
 /** A multi-link page (guide pages 27 and 28). No server settings here, so the editor can use all of it. */
 
-/** Cards that have a multi-link page. A Common card opens one link (guide page 8). */
-export const hasLinkPage = (type: CardType) => type === "master" || type === "magic";
+/**
+ * Cards that open a page of their own: the multi-link page (Master, Magic), the business profile (Business, guide
+ * page 18) and the photo menu (Menu, guide page 14). A Common card opens one link (guide page 8).
+ */
+export const hasLinkPage = (type: CardType) => type === "master" || type === "magic" || type === "business" || type === "menu";
 
 export const PAGE_THEMES = ["light", "dark", "custom", "logo"] as const;
 export const BUTTON_SHAPES = ["pill", "rounded", "square"] as const;
@@ -41,6 +44,43 @@ export type PageLink = {
   icon?: string | null;
 };
 
+/** One dish or drink of the smart menu (guide page 16). */
+export type MenuItem = {
+  id: string;
+  name: string;
+  category: string;
+  /** Whole rupees; null when the menu shows no price. */
+  price: number | null;
+  /** The green or red mark; null when it is not said. */
+  veg: "veg" | "nonveg" | null;
+  /** Off: "Sold out". */
+  available: boolean;
+  description: string;
+  /** "Goes well with": another item's id. */
+  pair: string | null;
+  /** The Hindi version, for guests who choose it. */
+  hi?: { name: string; description: string };
+};
+
+/**
+ * The menu (guide pages 14 and 16): the photos in order and the owner's on/off switch, free; with the smart menu plan,
+ * also a list of items that guests see instead of the photos.
+ */
+export type MenuPart = {
+  /** page_images ids, in the order guests see them. */
+  pages: string[];
+  /** Switched off: guests see "This menu is not available" with the business contact. */
+  off: boolean;
+  /** Guests see the item list instead of the photos (only while the owner's smart menu plan is active). */
+  smart?: boolean;
+  items?: MenuItem[];
+  /** Category names in Hindi. */
+  categoriesHi?: { name: string; hi: string }[];
+};
+
+/** Categories in the order their first item appears. */
+export const menuCategories = (items: MenuItem[]) => [...new Set(items.map((x) => x.category))];
+
 export type PageDoc = {
   name: string;
   tagline: string;
@@ -58,9 +98,11 @@ export type PageDoc = {
   /** The one link shown first and larger ("highlight one link at the top"). */
   highlight: string | null;
   links: PageLink[];
+  /** Menu cards only. */
+  menu?: MenuPart;
 };
 
-export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30 } as const;
+export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30, menuPages: 12, menuItems: 300, itemName: 80, itemDescription: 140, category: 40, price: 100_000 } as const;
 
 export const THEME_COLOURS: Record<"light" | "dark", PageColours> = {
   light: { bg: "#ffffff", bg2: null, text: "#111827", button: "#0047ff", buttonText: "#ffffff" },

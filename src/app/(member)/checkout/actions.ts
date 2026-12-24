@@ -6,11 +6,12 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { productBySlug } from "@/lib/catalog";
 import { newId } from "@/lib/ids";
+import { loadOwnCard } from "@/lib/cards/queries";
 import { ORDER_FIELDS } from "@/lib/orders/fields";
 import { quote } from "@/lib/orders/pricing";
-import { orderNo } from "@/lib/orders/status";
 import { parseQuantity, validateDelivery, validateFields } from "@/lib/orders/validate";
-import { createPaymentLink, paymentMode } from "@/lib/payments";
+import { paymentUrlFor } from "@/lib/orders/pay";
+import { paymentMode } from "@/lib/payments";
 import { rateLimit } from "@/lib/ratelimit";
 import { requireUser } from "@/lib/session";
 
@@ -36,6 +37,14 @@ export async function createOrder(_prev: CheckoutState, formData: FormData): Pro
   if (!details.ok) return fail(details.error);
   const delivery = await validateDelivery(formData);
   if (!delivery.ok) return fail(delivery.error);
+  // A printed menu or business card for a menu or profile the customer already has: it must be their own.
+  let forCardId: string | null = null;
+  const forCard = String(formData.get("forCard") ?? "").slice(0, 20);
+  if (forCard && (product.slug === "menu" || product.slug === "business")) {
+    const card = await loadOwnCard(user.id, forCard);
+    if (!card || card.type !== product.slug || card.stoppedAt) return fail("Choose one of your own cards, or a new one.");
+    forCardId = card.id;
+  }
   if (!paymentMode()) return fail("Online payment isn't switched on yet. Please contact us to order.");
   if (!(await rateLimit(`checkout:${user.id}`, 20, 60 * 60 * 1000)).ok) return fail("Too many checkouts. Please try again in a while.");
 
@@ -56,6 +65,7 @@ export async function createOrder(_prev: CheckoutState, formData: FormData): Pro
       details: details.values,
       delivery: delivery.values,
       email: user.email,
+      forCardId,
     })
     .onConflictDoNothing({ target: [schema.orders.userId, schema.orders.idempotencyKey] })
     .returning();
@@ -69,26 +79,12 @@ export async function createOrder(_prev: CheckoutState, formData: FormData): Pro
       .then((r) => r[0]));
   if (!order) return fail("Something went wrong. Please try again.");
   if (order.status !== "pending_payment") redirect(`/orders/${order.id}`);
-  if (order.paymentUrl && (order.paymentExpiresAt ?? 0) > Date.now() + 60_000) redirect(order.paymentUrl);
-
-  let link;
+  let url;
   try {
-    link = await createPaymentLink({
-      id: order.id,
-      number: order.number,
-      total: order.total,
-      email: order.email,
-      name: delivery.values.fullName,
-      contact: delivery.values.contactNumber,
-      description: `TapFX order ${orderNo(order.number)}: ${order.productName} x ${order.quantity}`,
-    });
+    url = await paymentUrlFor(order, { name: delivery.values.fullName, contact: delivery.values.contactNumber });
   } catch (e) {
     console.error(e);
     return fail("We couldn't start the payment. Please try again in a minute.");
   }
-  await db
-    .update(schema.orders)
-    .set({ gateway: link.gateway, gatewayRef: link.ref, paymentUrl: link.url, paymentExpiresAt: link.expiresAt, updatedAt: Date.now() })
-    .where(and(eq(schema.orders.id, order.id), eq(schema.orders.status, "pending_payment")));
-  redirect(link.url);
+  redirect(url);
 }

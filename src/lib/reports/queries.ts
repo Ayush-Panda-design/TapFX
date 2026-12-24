@@ -2,6 +2,7 @@ import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNotNull, isNu
 import { connection } from "next/server";
 import { db, schema } from "@/db";
 import type { CardType } from "@/db/schema";
+import { PLANS, planById } from "@/lib/catalog";
 import { orderNo } from "@/lib/orders/status";
 import { addMonths, DAY, indiaDate, monthBounds, type MonthKey } from "./period";
 import { ofType, totals, type SaleLine } from "./sales";
@@ -47,11 +48,14 @@ export async function loadSaleLines(from: MonthKey, to: MonthKey): Promise<SaleL
   const lines: SaleLine[] = [];
   const within = (ms: number) => ms >= start && ms < end;
   for (const r of orders) {
-    const base = { id: r.id, ref: orderNo(r.number), who: r.email, types: [r.product as CardType] };
-    if (within(r.paidAt!)) lines.push({ ...base, kind: "order", date: indiaDate(r.paidAt!), cards: r.quantity, amount: r.total });
+    // A plan order sells no cards: it counts in sales, not in cards sold, and belongs to no card type.
+    const plan = !!planById(r.product);
+    const base = { id: r.id, ref: orderNo(r.number), who: r.email, types: plan ? [] : [r.product as CardType] };
+    const cards = plan ? 0 : r.quantity;
+    if (within(r.paidAt!)) lines.push({ ...base, kind: plan ? "subscription" : "order", date: indiaDate(r.paidAt!), cards, amount: r.total });
     if (r.status === "refunded") {
       const at = r.refundedAt ?? r.updatedAt;
-      if (within(at)) lines.push({ ...base, kind: "refund", date: indiaDate(at), cards: -r.quantity, amount: -r.total });
+      if (within(at)) lines.push({ ...base, kind: "refund", date: indiaDate(at), cards: -cards, amount: -r.total });
     }
   }
   for (const r of transfers) {
@@ -60,14 +64,15 @@ export async function loadSaleLines(from: MonthKey, to: MonthKey): Promise<SaleL
   return lines.sort((a, b) => a.date.localeCompare(b.date) || a.ref.localeCompare(b.ref));
 }
 
-/** Sales since the start: paid orders and sold transfers, minus refunds. */
+/** Sales since the start: paid orders (plans included) and sold transfers, minus refunds. */
 export async function loadAllTimeSales() {
+  const planIds = sql`(${sql.join(PLANS.map((p) => sql`${p.id}`), sql`, `)})`;
   const [[orders], [transfers]] = await Promise.all([
     db
       .select({
         paid: sql<number>`coalesce(sum(${o.total}), 0)`.mapWith(Number),
         refunded: sql<number>`coalesce(sum(${o.total}) filter (where ${o.status} = 'refunded'), 0)`.mapWith(Number),
-        cards: sql<number>`coalesce(sum(${o.quantity}) filter (where ${o.status} <> 'refunded'), 0)`.mapWith(Number),
+        cards: sql<number>`coalesce(sum(${o.quantity}) filter (where ${o.status} <> 'refunded' and ${o.product} not in ${planIds}), 0)`.mapWith(Number),
       })
       .from(o)
       .where(isNotNull(o.paidAt)),
@@ -98,8 +103,10 @@ export async function loadCardStats(month: MonthKey) {
   const [[cards], [scans], [users], top] = await Promise.all([
     db
       .select({
-        total: count(),
-        inMonth: sql<number>`count(*) filter (where ${c.createdAt} >= ${start} and ${c.createdAt} < ${end})::int`,
+        // Cards TapFX made; free digital menus and business cards are counted on their own.
+        total: sql<number>`count(*) filter (where ${c.origin} = 'generated')::int`,
+        inMonth: sql<number>`count(*) filter (where ${c.origin} = 'generated' and ${c.createdAt} >= ${start} and ${c.createdAt} < ${end})::int`,
+        free: sql<number>`count(*) filter (where ${c.origin} = 'free')::int`,
         active: sql<number>`count(*) filter (where ${c.state} = 'active' and ${c.stoppedAt} is null)::int`,
       })
       .from(c),

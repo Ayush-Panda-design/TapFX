@@ -16,6 +16,7 @@ export default function DigitalMenuPage() {
   return (
     <ProductPage
       product={product}
+      freeAction={{ href: "/my-cards/new/menu", label: "Make your free menu" }}
       title="Your menu on every guest's phone"
       intro={
         <p>

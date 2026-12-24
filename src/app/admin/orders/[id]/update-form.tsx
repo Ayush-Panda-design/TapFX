@@ -3,10 +3,10 @@
 import { useActionState } from "react";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import type { OrderStatus } from "@/db/schema";
-import { ADMIN_STATUSES, STATUS_LABEL } from "@/lib/orders/status";
+import { STATUS_LABEL, statusesFor } from "@/lib/orders/status";
 import { updateOrder } from "../actions";
 
-export function UpdateOrderForm({ id, status, courier, trackingNo }: { id: string; status: OrderStatus; courier: string; trackingNo: string }) {
+export function UpdateOrderForm({ id, status, courier, trackingNo, plan }: { id: string; status: OrderStatus; courier: string; trackingNo: string; plan: boolean }) {
   const [state, action, pending] = useActionState(updateOrder, undefined);
   // After a refused save, show what was typed again (React clears a form once its action finishes).
   const v = state?.values ?? { status, courier, trackingNo, note: "" };
@@ -18,19 +18,28 @@ export function UpdateOrderForm({ id, status, courier, trackingNo }: { id: strin
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Status">
           <Select name="status" defaultValue={v.status}>
-            {ADMIN_STATUSES.map((s) => (
+            {statusesFor(plan ? "review-1m" : "").map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABEL[s]}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Courier">
-          <Input name="courier" defaultValue={v.courier} maxLength={60} placeholder="e.g. India Post" />
-        </Field>
-        <Field label="Tracking number">
-          <Input name="trackingNo" defaultValue={v.trackingNo} maxLength={60} />
-        </Field>
+        {plan ? (
+          <>
+            <input type="hidden" name="courier" value="" />
+            <input type="hidden" name="trackingNo" value="" />
+          </>
+        ) : (
+          <>
+            <Field label="Courier">
+              <Input name="courier" defaultValue={v.courier} maxLength={60} placeholder="e.g. India Post" />
+            </Field>
+            <Field label="Tracking number">
+              <Input name="trackingNo" defaultValue={v.trackingNo} maxLength={60} />
+            </Field>
+          </>
+        )}
       </div>
       <Field label="Note (optional)" hint="Saved in the order history and visible to the customer.">
         <Input name="note" maxLength={300} defaultValue={v.note} />

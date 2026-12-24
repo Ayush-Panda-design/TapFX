@@ -18,6 +18,10 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   /** Webhook secret set in the Razorpay dashboard for /api/payments/razorpay/webhook. */
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  /** Claude API key for the AI features (server only, never sent to phones). Without it the live site shows "Write it myself"; locally and on previews a test AI writes sample drafts. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  /** Vercel sends it to the daily cron job (free-AI reminder emails), so nobody else can start it. */
+  CRON_SECRET: z.string().optional(),
 });
 
 /**

@@ -1,12 +1,16 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { BatchDesign, CardRow } from "@/db/schema";
-import { tapfxLogoDataUri } from "./assets";
+import { tapfxLogoDataUri, tapfxWordmarks } from "./assets";
+import { printDetailsForCard } from "./digital-print";
 import type { CardContent } from "./layout";
 import { templateById, templatesFor, type CardTemplate } from "./templates";
 
-/** A batch's design, or a plain default for cards made before the generator existed. */
-export async function printSetup(card: Pick<CardRow, "type" | "design" | "batchId">): Promise<{ tpl: CardTemplate; content: Omit<CardContent, "link" | "serial"> } | null> {
+/**
+ * A batch's design, or a plain default for cards made before the generator existed. Menu and business cards print
+ * the TapFX design with their details (from the order, or the card's page).
+ */
+export async function printSetup(card: Pick<CardRow, "id" | "type" | "design" | "batchId">): Promise<{ tpl: CardTemplate; content: Omit<CardContent, "link" | "serial"> } | null> {
   const batch = card.batchId ? (await db.select().from(schema.cardBatches).where(eq(schema.cardBatches.id, card.batchId)).limit(1))[0] : undefined;
   const design: BatchDesign = batch?.design ?? {
     template: templateById(card.design ?? "")?.id ?? templatesFor(card.type)[0]?.id ?? "",
@@ -14,6 +18,11 @@ export async function printSetup(card: Pick<CardRow, "type" | "design" | "batchI
   };
   const tpl = templateById(design.template);
   if (!tpl) return null;
+  if (card.type === "menu" || card.type === "business") {
+    const info = await printDetailsForCard(card);
+    if (!info) return null;
+    return { tpl, content: { design: { ...design, details: info.details }, logo: info.logo, tapfxLogo: await tapfxLogoDataUri(), wordmark: await tapfxWordmarks() } };
+  }
   return { tpl, content: { design, logo: batch?.logo ?? null, tapfxLogo: await tapfxLogoDataUri() } };
 }
 

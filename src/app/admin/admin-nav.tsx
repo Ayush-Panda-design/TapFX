@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/admin/users", label: "Users" },
   { href: "/admin/sales", label: "Sales and expenses" },
   { href: "/admin/platforms", label: "Link platforms" },
+  { href: "/admin/ai", label: "AI" },
 ];
 
 /** The admin menu (guide page 30). Only shown once the area's role check has passed. */

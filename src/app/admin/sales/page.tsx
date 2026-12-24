@@ -17,7 +17,7 @@ import { ExpenseForm } from "./expense-form";
 
 export const metadata: Metadata = { title: "Sales and expenses" };
 
-const KIND = { order: "Online order", refund: "Refund", transfer: "Transfer sale" } as const;
+const KIND = { order: "Online order", refund: "Refund", transfer: "Transfer sale", subscription: "Subscription" } as const;
 const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const showDate = (d: string) => day.format(new Date(`${d}T00:00:00Z`));
 

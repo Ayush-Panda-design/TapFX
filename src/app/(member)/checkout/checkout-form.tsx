@@ -51,6 +51,8 @@ export function CheckoutForm(props: {
   idempotencyKey: string;
   maxQuantity: number;
   testMode: boolean;
+  /** Menu and business cards: which of the customer's own menus or profiles the printed card opens. */
+  cardChoice?: { label: string; value: string; options: { value: string; label: string }[] };
 }) {
   const [state, action, pending] = useActionState(createOrder, undefined);
   const v = state?.values ?? props.defaults;
@@ -67,6 +69,17 @@ export function CheckoutForm(props: {
         {state?.error && <Alert>{state.error}</Alert>}
         <Card className="space-y-4 p-6">
           <h2 className="text-lg">1. Card details</h2>
+          {props.cardChoice && (
+            <Field label={props.cardChoice.label} hint="Its QR and NFC chip open this page, so editing it later changes what the card shows.">
+              <Select name="forCard" defaultValue={v.forCard ?? props.cardChoice.value}>
+                {props.cardChoice.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Field label="Quantity">
             <Input name="quantity" type="number" min={1} max={props.maxQuantity} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(props.maxQuantity, Number(e.target.value) || 1)))} className="w-28" />
           </Field>

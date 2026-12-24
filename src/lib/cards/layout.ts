@@ -14,7 +14,8 @@ export type Item =
   | { t: "rect"; x: number; y: number; w: number; h: number; r: number; fill: string }
   | { t: "logo"; href: string; x: number; y: number; w: number; h: number }
   | { t: "qr"; x: number; y: number; size: number; parts: QrParts }
-  | { t: "text"; x: number; y: number; size: number; text: string; fill: string; bold: boolean };
+  /** `x` is the middle of the text, or its start with align "start" and its end with "end". */
+  | { t: "text"; x: number; y: number; size: number; text: string; fill: string; bold: boolean; align?: "start" | "end" };
 
 export type CardLayout = { w: number; h: number; trim: { x: number; y: number; w: number; h: number }; items: Item[]; qrBox: { x: number; y: number; w: number; h: number }; qrSize: number };
 
@@ -29,6 +30,8 @@ export type CardContent = {
   logo: string | null;
   /** data: URI of the TapFX icon, for "logo in centre". */
   tapfxLogo: string | null;
+  /** data: URIs of the TapFX logo with its name, for the TapFX designs (menu and business cards). */
+  wordmark?: { light: string; dark: string } | null;
 };
 
 /** Average glyph width of Helvetica Bold, as a share of the font size; used to fit text in both renderers. */
@@ -52,6 +55,10 @@ export function cardLayout(tpl: CardTemplate, c: CardContent): CardLayout {
     items.push({ t: "art", src, ...trim, iw, ih, crop });
     const [fx, fy, fw, fh] = tpl.qrBox;
     box = { x: trim.x + (fx * iw - crop.left) * s, y: trim.y + (fy * ih - crop.top) * s, w: fw * iw * s, h: fh * ih * s };
+  } else if (tpl.type === "menu") {
+    box = menuDesign(items, w, h, trim, c);
+  } else if (tpl.type === "business") {
+    box = businessDesign(items, w, h, trim, c);
   } else {
     box = magicDesign(items, w, h, trim, c);
   }
@@ -94,4 +101,112 @@ function magicDesign(items: Item[], w: number, h: number, trim: CardLayout["trim
   items.push({ t: "text", x: cx, y: trim.y + 77, size: 2, text: BRAND.poweredBy, fill: below, bold: true });
   items.push({ t: "text", x: cx, y: trim.y + 80.2, size: 1.8, text: BRAND.domain, fill: below, bold: false });
   return panel;
+}
+
+const BLUE = "#0047ff";
+const NAVY = "#0b1f5c";
+/** Size of the TapFX logo with its name (1200 x 330 pixels). */
+const WORDMARK = 1200 / 330;
+
+/** Corner marks around the QR, as in the TapFX designs. */
+function corners(items: Item[], b: CardLayout["qrBox"], fill: string, len: number, th: number) {
+  for (const [x, y, dx, dy] of [[b.x, b.y, 1, 1], [b.x + b.w, b.y, -1, 1], [b.x, b.y + b.h, 1, -1], [b.x + b.w, b.y + b.h, -1, -1]] as const) {
+    items.push({ t: "rect", x: dx > 0 ? x : x - len, y: dy > 0 ? y : y - th, w: len, h: th, r: 0, fill });
+    items.push({ t: "rect", x: dx > 0 ? x : x - th, y: dy > 0 ? y : y - len, w: th, h: len, r: 0, fill });
+  }
+}
+
+/** The TapFX logo with its name, or the name in text where the logo file is not loaded (tests, sample previews). */
+function wordmark(items: Item[], c: Pick<CardContent, "wordmark">, dark: boolean, cx: number, y: number, h: number) {
+  const src = dark ? c.wordmark?.dark : c.wordmark?.light;
+  if (src) items.push({ t: "logo", href: src, x: cx - (h * WORDMARK) / 2, y, w: h * WORDMARK, h });
+  else items.push({ t: "text", x: cx, y: y + h * 0.75, size: h * 0.8, text: "TapFX", fill: dark ? "#ffffff" : BLUE, bold: true });
+}
+
+/**
+ * Menu card front (guide page 15): TapFX logo, the restaurant's name, "Digital menu", the QR, "Scan or tap to see
+ * the menu", then a dark band with "Tap here" and the table box. "TapFX" branding stays; the name and logo change.
+ */
+function menuDesign(items: Item[], w: number, h: number, trim: CardLayout["trim"], c: CardContent): CardLayout["qrBox"] {
+  const cx = w / 2;
+  const name = c.design.details?.name || "Your restaurant";
+  const dark = trim.y + 67;
+  items.push({ t: "rect", x: 0, y: 0, w, h, r: 0, fill: "#ffffff" });
+  if (c.logo) {
+    wordmark(items, c, false, cx, trim.y + 3.2, 4.2);
+    items.push({ t: "logo", href: c.logo, x: cx - 15, y: trim.y + 8.6, w: 30, h: 8 });
+    items.push({ t: "text", x: cx, y: trim.y + 20.6, size: fitText(name, 3.1, trim.w - 8), text: name, fill: "#111111", bold: true });
+    items.push({ t: "text", x: cx, y: trim.y + 24, size: 2, text: "Digital menu", fill: BLUE, bold: false });
+  } else {
+    wordmark(items, c, false, cx, trim.y + 3.8, 6);
+    items.push({ t: "text", x: cx, y: trim.y + 17, size: fitText(name, 3.6, trim.w - 8), text: name, fill: "#111111", bold: true });
+    items.push({ t: "text", x: cx, y: trim.y + 21.4, size: 2.2, text: "Digital menu", fill: BLUE, bold: false });
+  }
+  const box = { x: cx - 15.5, y: trim.y + 27, w: 31, h: 33 };
+  corners(items, { x: box.x - 1.2, y: box.y - 1.2, w: box.w + 2.4, h: box.h + 2.4 }, BLUE, 4, 0.6);
+  items.push({ t: "text", x: cx, y: trim.y + 64.4, size: 2, text: "Scan or tap to see the menu", fill: "#111111", bold: true });
+  // The dark band, under a blue edge.
+  items.push({ t: "rect", x: 0, y: dark - 1.3, w, h: 1.3, r: 0, fill: BLUE });
+  items.push({ t: "rect", x: 0, y: dark, w, h: h - dark, r: 0, fill: "#000000" });
+  // "Tap here", with a phone outline for the NFC area.
+  const px = trim.x + 5;
+  const py = dark + 4;
+  items.push({ t: "rect", x: px, y: py, w: 4.6, h: 7.4, r: 0.9, fill: "#ffffff" });
+  items.push({ t: "rect", x: px + 0.55, y: py + 0.55, w: 3.5, h: 6.3, r: 0.5, fill: "#000000" });
+  items.push({ t: "text", x: px + 6.6, y: py + 3.4, size: 2.5, text: "Tap here", fill: "#ffffff", bold: true, align: "start" });
+  items.push({ t: "text", x: px + 6.6, y: py + 6.2, size: 1.7, text: "NFC", fill: "#5b8cff", bold: false, align: "start" });
+  // Table box: the number is written or printed here.
+  const tw = 16;
+  const tx = trim.x + trim.w - 4.5 - tw;
+  items.push({ t: "text", x: tx + tw / 2, y: dark + 3.6, size: 1.6, text: "Table", fill: "#cccccc", bold: false });
+  items.push({ t: "rect", x: tx - 0.3, y: dark + 4.5, w: tw + 0.6, h: 7.6, r: 1.4, fill: BLUE });
+  items.push({ t: "rect", x: tx, y: dark + 4.8, w: tw, h: 7, r: 1.2, fill: "#ffffff" });
+  items.push({ t: "text", x: cx, y: trim.y + 82.4, size: 1.6, text: BRAND.domain, fill: "#cccccc", bold: false });
+  return box;
+}
+
+/**
+ * Business card, details side (guide page 19): the name, job title, phone, email and website on the left, the QR
+ * "Scan to save contact" on the right, "Tap to connect" and the TapFX blue edge. 85.6 x 54 mm.
+ */
+function businessDesign(items: Item[], w: number, h: number, trim: CardLayout["trim"], c: CardContent): CardLayout["qrBox"] {
+  const d = c.design.details ?? { name: "Your Name" };
+  const left = trim.x + 5;
+  items.push({ t: "rect", x: 0, y: 0, w, h, r: 0, fill: "#ffffff" });
+  // The blue edge along the bottom, darker on the left.
+  const edge = trim.y + trim.h - 3;
+  items.push({ t: "rect", x: 0, y: edge, w, h: h - edge, r: 0, fill: NAVY });
+  items.push({ t: "rect", x: w * 0.42, y: edge, w: w * 0.58, h: h - edge, r: 0, fill: BLUE });
+  // The customer's logo top left, or the TapFX icon.
+  const icon = c.logo ?? c.tapfxLogo;
+  if (icon) items.push({ t: "logo", href: icon, x: left, y: trim.y + 4, w: c.logo ? 16 : 7.5, h: 7 });
+  const box = { x: trim.x + trim.w - 29.5, y: trim.y + 11.5, w: 24.5, h: 26.5 };
+  items.push({ t: "text", x: box.x + box.w + 1, y: trim.y + 7.4, size: 1.9, text: "Tap to connect", fill: "#111111", bold: true, align: "end" });
+  const textW = box.x - 4 - left;
+  items.push({ t: "text", x: left, y: trim.y + 20.5, size: fitText(d.name, 4.4, textW), text: d.name, fill: "#111111", bold: true, align: "start" });
+  if (d.title) items.push({ t: "text", x: left, y: trim.y + 24.6, size: fitText(d.title, 2.3, textW), text: d.title, fill: BLUE, bold: false, align: "start" });
+  let y = trim.y + 32;
+  for (const [label, value] of [["Phone", d.phone], ["Email", d.email], ["Web", d.web]] as const) {
+    if (!value) continue;
+    items.push({ t: "text", x: left, y, size: 1.8, text: label, fill: "#777777", bold: false, align: "start" });
+    items.push({ t: "text", x: left + 8.5, y, size: fitText(value, 2.1, textW - 8.5), text: value, fill: "#111111", bold: false, align: "start" });
+    y += 4.3;
+  }
+  corners(items, { x: box.x - 1, y: box.y - 1, w: box.w + 2, h: box.h + 2 }, BLUE, 3.5, 0.55);
+  items.push({ t: "text", x: box.x + box.w / 2, y: box.y + box.h + 3.4, size: 1.8, text: "Scan to save contact", fill: "#111111", bold: true });
+  return box;
+}
+
+/** The TapFX front of a two-sided card (guide page 19): the logo on black, with the blue edge. */
+export function tapfxFrontLayout(tpl: CardTemplate, c: Pick<CardContent, "wordmark">): CardLayout {
+  const w = tpl.trim.w + 2 * BLEED_MM;
+  const h = tpl.trim.h + 2 * BLEED_MM;
+  const trim = { x: BLEED_MM, y: BLEED_MM, w: tpl.trim.w, h: tpl.trim.h };
+  const items: Item[] = [{ t: "rect", x: 0, y: 0, w, h, r: 0, fill: "#000000" }];
+  const edge = trim.y + trim.h - 3;
+  items.push({ t: "rect", x: 0, y: edge, w, h: h - edge, r: 0, fill: NAVY });
+  items.push({ t: "rect", x: w * 0.42, y: edge, w: w * 0.58, h: h - edge, r: 0, fill: BLUE });
+  const lh = Math.min(15, (trim.w - 16) / WORDMARK);
+  wordmark(items, c, true, w / 2, trim.y + (trim.h - 3 - lh) / 2, lh);
+  return { w, h, trim, items, qrBox: { x: 0, y: 0, w: 0, h: 0 }, qrSize: 0 };
 }

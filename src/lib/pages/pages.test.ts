@@ -196,7 +196,7 @@ describe("publishing", () => {
 
   it("starts a new page from the card's link and the links most businesses want", async () => {
     const { starterPage } = await import("./service");
-    const p = starterPage({ destination: "https://g.page/r/CabcDEF123/review" });
+    const p = starterPage({ type: "master", destination: "https://g.page/r/CabcDEF123/review" });
     expect(p.links.map((l) => l.platform)).toEqual(["google_review", "whatsapp", "instagram", "location"]);
     expect(p.links[0].value).toBe("https://g.page/r/CabcDEF123/review");
   });

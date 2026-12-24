@@ -3,9 +3,10 @@ import { after } from "next/server";
 import { db, schema } from "@/db";
 import type { OrderRow, OrderStatus } from "@/db/schema";
 import { BRAND } from "@/lib/brand";
-import { formatRupees } from "@/lib/catalog";
+import { formatRupees, planById } from "@/lib/catalog";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { endFromOrder, grantFromOrder } from "@/lib/ai/subscriptions";
 import { adminEmailList } from "@/lib/roles";
 import { STATUS_LABEL, orderNo } from "./status";
 
@@ -24,19 +25,35 @@ export async function markPaid(input: { orderId: string; gatewayRef: string; pay
     return null;
   }
   const now = Date.now();
-  const [paid] = await db
-    .update(schema.orders)
-    .set({ status: "paid", paymentId: input.paymentId, paidAt: now, updatedAt: now })
-    .where(and(eq(schema.orders.id, order.id), eq(schema.orders.status, "pending_payment"), eq(schema.orders.gatewayRef, input.gatewayRef)))
-    .returning();
-  if (!paid) return null;
-  await db.insert(schema.orderEvents).values({ orderId: paid.id, status: "paid", note: "Payment received", at: now });
-  after(() => sendPaidEmails(paid));
-  return paid;
+  // One transaction: the order is paid, its history written and, for a plan, its period given, or none of them.
+  const result = await db.transaction(async (tx) => {
+    const [paid] = await tx
+      .update(schema.orders)
+      .set({ status: "paid", paymentId: input.paymentId, paidAt: now, updatedAt: now })
+      .where(and(eq(schema.orders.id, order.id), eq(schema.orders.status, "pending_payment"), eq(schema.orders.gatewayRef, input.gatewayRef)))
+      .returning();
+    if (!paid) return null;
+    await tx.insert(schema.orderEvents).values({ orderId: paid.id, status: "paid", note: "Payment received", at: now });
+    const period = await grantFromOrder(tx, paid, now);
+    return { paid, period };
+  });
+  if (!result) return null;
+  after(() => sendPaidEmails(result.paid, result.period?.endsAt ?? null));
+  return result.paid;
 }
 
-async function sendPaidEmails(order: OrderRow) {
+async function sendPaidEmails(order: OrderRow, planEnds: number | null) {
   const summary = `${order.productName} x ${order.quantity}, ${formatRupees(order.total)}`;
+  if (planEnds) {
+    const until = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" }).format(planEnds);
+    await sendEmail({
+      to: order.email,
+      subject: `${BRAND.name} ${order.productName}: active`,
+      text: `Thank you! We received your payment for order ${orderNo(order.number)}.\n\n${summary}\n\nYour plan is active until ${until}. The AI features are open again on your cards.\n\nSee your plan: ${site()}/my-cards/subscription`,
+    });
+    for (const to of adminEmailList()) await sendEmail({ to, subject: `New subscription ${orderNo(order.number)}: ${order.productName}`, text: `${summary}\nCustomer: ${order.email}\nActive until ${until}.` });
+    return;
+  }
   await sendEmail({
     to: order.email,
     subject: `${BRAND.name} order ${orderNo(order.number)} confirmed`,
@@ -64,6 +81,7 @@ export async function changeStatus(
   if (opts.trackingNo !== undefined) set.trackingNo = opts.trackingNo;
   const [row] = await db.update(schema.orders).set(set).where(where).returning();
   if (!row) return false;
+  if ((status === "refunded" || status === "cancelled") && planById(row.product)) await endFromOrder(row.id, now);
   if (status !== order.status || opts.note) {
     await db.insert(schema.orderEvents).values({ orderId: order.id, status, note: opts.note || null, byUserId: opts.byUserId, at: now });
   }

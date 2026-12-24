@@ -62,7 +62,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
 
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <li>
-          <Stat label="Cards generated" value={num(stats.cards.total)} hint={`${num(stats.cards.inMonth)} in ${name}`} />
+          <Stat label="Cards generated" value={num(stats.cards.total)} hint={`${num(stats.cards.inMonth)} in ${name} · ${num(stats.cards.free)} free menus and business cards`} />
         </li>
         <li>
           <Stat label="Cards sold" value={num(m.cardsSold)} hint={`In ${name} · ${num(allTime.cardsSold)} since the start`} />

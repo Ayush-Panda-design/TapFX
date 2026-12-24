@@ -26,7 +26,9 @@ export function cardStatus(card: Pick<CardRow, "state" | "stoppedAt" | "destinat
 }
 
 /** Where the card opens, in words: "Multi-link page", "Google review" or the website's name. */
-export const opensLabel = (card: Pick<CardRow, "opens" | "destination">): string | null => (card.opens === "page" ? "Multi-link page" : card.destination ? linkName(card.destination) : null);
+const PAGE_NAME: Partial<Record<CardRow["type"], string>> = { menu: "Digital menu", business: "Business profile" };
+export const opensLabel = (card: Pick<CardRow, "opens" | "destination"> & { type?: CardRow["type"] }): string | null =>
+  card.opens === "page" ? ((card.type && PAGE_NAME[card.type]) ?? "Multi-link page") : card.destination ? linkName(card.destination) : null;
 
 /** The public address of a card's multi-link page. */
 export const pageLink = (card: Pick<CardRow, "shortCode">): string => `${env.APP_URL.replace(/\/$/, "")}/p/${card.shortCode}`;

@@ -10,6 +10,19 @@ const imageId = z.string().uuid().nullable();
 const hex = hexColor.transform((c) => c.toLowerCase());
 const line = (max: number) => z.string().max(max).transform((s) => s.replace(/\s+/g, " ").trim());
 
+const itemId = z.string().regex(/^[A-Za-z0-9-]{6,40}$/);
+const menuItem = z.object({
+  id: itemId,
+  name: line(L.itemName).pipe(z.string().min(1, "Every item needs a name")),
+  category: line(L.category).transform((s) => s || "Menu"),
+  price: z.number().int().min(0).max(L.price).nullable(),
+  veg: z.enum(["veg", "nonveg"]).nullable(),
+  available: z.boolean(),
+  description: line(L.itemDescription),
+  pair: itemId.nullable(),
+  hi: z.object({ name: line(L.itemName), description: line(L.itemDescription) }).optional(),
+});
+
 export const pageDocSchema: z.ZodType<PageDoc, unknown> = z
   .object({
     name: line(L.name),
@@ -39,6 +52,24 @@ export const pageDocSchema: z.ZodType<PageDoc, unknown> = z
         }),
       )
       .max(L.links),
+    menu: z
+      .object({
+        pages: z.array(z.string().uuid()).max(L.menuPages),
+        off: z.boolean(),
+        smart: z.boolean().optional(),
+        items: z.array(menuItem).max(L.menuItems).optional(),
+        categoriesHi: z.array(z.object({ name: line(L.category), hi: line(L.category) })).max(L.menuItems).optional(),
+      })
+      .optional(),
   })
   .refine((d) => new Set(d.links.map((l) => l.id)).size === d.links.length, "Two links have the same id")
-  .transform((d) => ({ ...d, highlight: d.links.some((l) => l.id === d.highlight) ? d.highlight : null }));
+  .refine((d) => !d.menu || new Set(d.menu.pages).size === d.menu.pages.length, "A menu page is there twice")
+  .refine((d) => !d.menu?.items || new Set(d.menu.items.map((x) => x.id)).size === d.menu.items.length, "Two menu items have the same id")
+  .transform((d) => ({ ...d, highlight: d.links.some((l) => l.id === d.highlight) ? d.highlight : null, ...(d.menu ? { menu: tidyMenu(d.menu) } : {}) }));
+
+/** "Goes well with" may only point at another item that is still on the menu. */
+function tidyMenu<M extends { items?: { id: string; pair: string | null }[] }>(menu: M): M {
+  if (!menu.items) return menu;
+  const ids = new Set(menu.items.map((x) => x.id));
+  return { ...menu, items: menu.items.map((x) => (x.pair && (x.pair === x.id || !ids.has(x.pair)) ? { ...x, pair: null } : x)) };
+}

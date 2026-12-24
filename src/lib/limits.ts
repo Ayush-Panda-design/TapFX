@@ -7,4 +7,6 @@ export const LIMITS = {
   maxDynamicQrCodes: 50,
   /** Creation attempts per hour (stops scripted abuse of the shortener). */
   createsPerHour: 60,
+  /** Free digital menus and business cards per account (guide pages 14 and 18). */
+  freeCards: 20,
 } as const;

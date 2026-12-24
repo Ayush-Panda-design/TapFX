@@ -5,11 +5,11 @@ import type { MonthKey } from "./period";
  * One line of the sales book (guide page 30, "How each number is counted"):
  * - order: a paid online order, on the day it was paid;
  * - refund: that order's money going back, on the day it was marked Refunded (amount and cards are negative);
- * - transfer: cards the admin transferred with a sale amount, on the transfer date.
- * Subscription payments join in step 11.
+ * - transfer: cards the admin transferred with a sale amount, on the transfer date;
+ * - subscription: a paid AI or smart menu plan, on the day it was paid (no cards; refunds as for orders).
  */
 export type SaleLine = {
-  kind: "order" | "refund" | "transfer";
+  kind: "order" | "refund" | "transfer" | "subscription";
   /** YYYY-MM-DD, India time. */
   date: string;
   /** Order or transfer id, for the link. */
