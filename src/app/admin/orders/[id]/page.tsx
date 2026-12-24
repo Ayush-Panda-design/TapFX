@@ -4,7 +4,11 @@ import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { History, OrderDetails, Progress, StatusBadge, formatWhen } from "@/components/order-view";
-import { Card } from "@/components/ui";
+import { CardStatusBadge } from "@/components/card-view";
+import { Button, Card } from "@/components/ui";
+import { cardLink } from "@/lib/cards/meta";
+import { cardsForOrder } from "@/lib/cards/queries";
+import { createOrderCardsAction } from "../../cards/actions";
 import { markSeenByAdmin } from "@/lib/orders/queries";
 import { orderNo } from "@/lib/orders/status";
 import { requireRole } from "@/lib/session";
@@ -21,6 +25,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
   if (!order) notFound();
   await markSeenByAdmin(order);
+  const cards = await cardsForOrder(order.id);
   const events = await db
     .select({ status: schema.orderEvents.status, note: schema.orderEvents.note, at: schema.orderEvents.at })
     .from(schema.orderEvents)
@@ -52,6 +57,34 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             The customer gets an email at every status change. Refunds are made in the Razorpay dashboard; then mark the order Refunded here.
           </p>
           <UpdateOrderForm id={order.id} status={order.status} courier={order.courier ?? ""} trackingNo={order.trackingNo ?? ""} />
+        </Card>
+      )}
+      {order.status !== "pending_payment" && order.status !== "cancelled" && order.status !== "refunded" && (
+        <Card className="p-6">
+          <h2 className="text-lg">Cards</h2>
+          {cards.length === 0 ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                Create {order.quantity === 1 ? "the card" : `the ${order.quantity} cards`} for this order: serial numbers and short links, owned by the customer and already active
+                {order.details.link1 ? ", opening the link from checkout." : "."}
+              </p>
+              <form action={createOrderCardsAction.bind(null, order.id)}>
+                <Button type="submit">Create {order.quantity === 1 ? "card" : `${order.quantity} cards`}</Button>
+              </form>
+            </div>
+          ) : (
+            <ul className="mt-3 divide-y divide-border text-sm">
+              {cards.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                  <Link href={`/admin/cards/${c.id}`} className="font-semibold text-primary hover:underline">
+                    {c.serial}
+                  </Link>
+                  <span className="font-mono text-xs text-muted-foreground">{cardLink(c)}</span>
+                  <CardStatusBadge card={c} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
       <OrderDetails order={order} />

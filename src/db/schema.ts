@@ -1,4 +1,4 @@
-import { bigint, boolean, index, integer, jsonb, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, jsonb, pgSequence, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 
 const now = () => Date.now();
 /** Timestamps are epoch milliseconds (bigint), read back as JS numbers. */
@@ -209,3 +209,89 @@ export const orderEvents = pgTable(
 export type User = typeof users.$inferSelect;
 export type QrRow = typeof qrCodes.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
+
+// ---------------------------------------------------------------------------------------------------
+// Cards (roadmap step 5, guide pages 23 and 31): every printed card has a serial number and a random short
+// link. The QR and the NFC chip carry the same link; where it goes is saved here, so it can change at any time.
+// ---------------------------------------------------------------------------------------------------
+
+/** Card numbers, shared by all card types: TFX-M-000101, TFX-C-000102, ... */
+export const cardNumberSeq = pgSequence("card_number_seq", { startWith: 1, increment: 1 });
+
+export const CARD_TYPES = ["common", "master", "magic", "menu", "business", "vehicle"] as const;
+export type CardType = (typeof CARD_TYPES)[number];
+/** new: generated, nobody owns it yet. with_client: transferred to a client (step 7). active: owned by a customer. */
+export const CARD_STATES = ["new", "with_client", "active"] as const;
+export type CardState = (typeof CARD_STATES)[number];
+
+export const cards = pgTable(
+  "cards",
+  {
+    id: text("id").primaryKey(),
+    number: integer("number").notNull(),
+    /** Printed on the card, e.g. TFX-M-000101. */
+    serial: text("serial").notNull(),
+    /** Random, so nobody can guess the next card's link. */
+    shortCode: text("short_code").notNull(),
+    type: text("type", { enum: CARD_TYPES }).notNull(),
+    design: text("design"),
+    state: text("state", { enum: CARD_STATES }).notNull().default("new"),
+    ownerUserId: text("owner_user_id").references(() => users.id, { onDelete: "set null" }),
+    clientUserId: text("client_user_id").references(() => users.id, { onDelete: "set null" }),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    /** Where a tap or scan goes while the card is active. */
+    destination: text("destination"),
+    /** Set when the admin stops the card; it then shows "This card is not active". */
+    stoppedAt: ms("stopped_at"),
+    stopReason: text("stop_reason"),
+    activatedAt: ms("activated_at"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+    updatedAt: ms("updated_at").notNull().$defaultFn(now),
+  },
+  (t) => [
+    uniqueIndex("cards_number_idx").on(t.number),
+    uniqueIndex("cards_serial_idx").on(t.serial),
+    uniqueIndex("cards_short_code_idx").on(t.shortCode),
+    index("cards_owner_idx").on(t.ownerUserId, t.createdAt),
+    index("cards_client_idx").on(t.clientUserId, t.createdAt),
+    index("cards_order_idx").on(t.orderId),
+  ],
+);
+export type CardRow = typeof cards.$inferSelect;
+
+/** Every tap or scan, with what the visitor saw. Raw IPs are never stored (see lib/scans.ts). */
+export const CARD_SCAN_OUTCOMES = ["opened", "not_activated", "stopped", "no_link"] as const;
+export const cardScans = pgTable(
+  "card_scans",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    cardId: text("card_id").notNull().references(() => cards.id, { onDelete: "cascade" }),
+    ts: ms("ts").notNull(),
+    outcome: text("outcome", { enum: CARD_SCAN_OUTCOMES }).notNull(),
+    country: text("country"),
+    device: text("device").notNull(),
+    os: text("os").notNull(),
+    browser: text("browser").notNull(),
+    referrer: text("referrer"),
+    visitor: text("visitor").notNull(),
+    isBot: boolean("is_bot").notNull().default(false),
+  },
+  (t) => [index("card_scans_card_ts_idx").on(t.cardId, t.ts)],
+);
+
+/** History of every change to a card (guide page 23: "keep a history of every change"). */
+export const CARD_ACTIONS = ["created", "link_changed", "stopped", "restarted", "activated", "transferred"] as const;
+export const cardEvents = pgTable(
+  "card_events",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    cardId: text("card_id").notNull().references(() => cards.id, { onDelete: "cascade" }),
+    action: text("action", { enum: CARD_ACTIONS }).notNull(),
+    /** e.g. the old and new link, or the stop reason. */
+    detail: jsonb("detail").$type<Record<string, string | null>>().notNull().default({}),
+    byUserId: text("by_user_id").references(() => users.id, { onDelete: "set null" }),
+    at: ms("at").notNull().$defaultFn(now),
+  },
+  (t) => [index("card_events_card_idx").on(t.cardId, t.at)],
+);

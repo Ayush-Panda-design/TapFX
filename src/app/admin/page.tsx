@@ -33,7 +33,14 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-8">
-      <AreaHeading title="Admin" intro={`Signed in as ${me.email}.`} action={<LinkButton href="/admin/orders">Orders</LinkButton>} />
+      <AreaHeading title="Admin" intro={`Signed in as ${me.email}.`} action={
+          <div className="flex gap-2">
+            <LinkButton href="/admin/orders">Orders</LinkButton>
+            <LinkButton href="/admin/cards" variant="secondary">
+              Cards
+            </LinkButton>
+          </div>
+        } />
 
       {newOrders > 0 && (
         <Link href="/admin/orders?status=new" className="block rounded-xl border border-primary/40 bg-primary-soft px-5 py-4 font-medium text-primary hover:bg-primary-soft/70">

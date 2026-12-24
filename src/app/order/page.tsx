@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageIntro, Price, ProductCard, ProductVisual, Section } from "@/components/marketing";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Card, LinkButton } from "@/components/ui";
-import { CONTACT } from "@/lib/brand";
+import { ContactButtons, hasContact } from "@/components/contact-buttons";
 import { CARDS, MORE_PRODUCTS, productBySlug } from "@/lib/catalog";
 
 export const metadata: Metadata = {
@@ -84,39 +84,19 @@ async function Chosen({ searchParams }: { searchParams: SearchParams }) {
             <p className="mt-1 text-muted-foreground">Choose a product below to start your order.</p>
           )}
           {hasContact() && <p className="mt-5 text-sm text-muted-foreground">Prefer to order by phone or WhatsApp?</p>}
-          <ContactButtons productName={product?.name} />
+          <OrderContact productName={product?.name} />
         </div>
       </Card>
     </section>
   );
 }
 
-function hasContact() {
-  return Boolean(CONTACT.whatsapp || CONTACT.phone || CONTACT.email);
-}
-
-function ContactButtons({ productName }: { productName?: string }) {
-  if (!hasContact()) return null;
-  const message = productName ? `Hello TapFX, I would like to order the ${productName}.` : "Hello TapFX, I would like to order a card.";
+function OrderContact({ productName }: { productName?: string }) {
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
-      {CONTACT.whatsapp && (
-        <LinkButton href={`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`}>Order on WhatsApp</LinkButton>
-      )}
-      {CONTACT.phone && (
-        <LinkButton href={`tel:${CONTACT.phone.replace(/\s/g, "")}`} variant="secondary">
-          Call {CONTACT.phone}
-        </LinkButton>
-      )}
-      {CONTACT.email && (
-        <LinkButton
-          href={`mailto:${CONTACT.email}?subject=${encodeURIComponent(productName ? `Order: ${productName}` : "Order")}`}
-          variant="secondary"
-        >
-          Email us
-        </LinkButton>
-      )}
-    </div>
+    <ContactButtons
+      whatsappLabel="Order on WhatsApp"
+      message={productName ? `Hello TapFX, I would like to order the ${productName}.` : "Hello TapFX, I would like to order a card."}
+      subject={productName ? `Order: ${productName}` : "Order"}
+    />
   );
 }
-
