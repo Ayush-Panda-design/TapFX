@@ -1,55 +1,58 @@
 import type { Metadata } from "next";
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { db, schema } from "@/db";
-import { AreaHeading } from "@/components/area-shell";
-import { Button, Card, LinkButton } from "@/components/ui";
-import { effectiveRole } from "@/lib/roles";
+import { CardStatusBadge } from "@/components/card-view";
+import { SalesChart } from "@/components/reports/sales-chart";
+import { MonthPicker } from "@/components/reports/month-picker";
+import { Stat } from "@/components/reports/stat";
+import { Card, LinkButton } from "@/components/ui";
+import { formatRupees } from "@/lib/catalog";
+import { CARD_TYPE_LABEL } from "@/lib/cards/meta";
+import { addMonths, monthLong, monthOptions, monthShort, monthsUpTo, parseMonth } from "@/lib/reports/period";
+import { loadAllTimeSales, loadCardStats, loadExpenses, loadSaleLines } from "@/lib/reports/queries";
+import { byMonth, linesInMonth, scanRate, totals } from "@/lib/reports/sales";
+import { requestTime } from "@/lib/reports/now";
 import { requireRole } from "@/lib/session";
-import { setRole } from "./actions";
-import { AddClientForm } from "./add-client-form";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "Admin dashboard" };
 
-const ROLE_LABEL = { admin: "Admin", client: "Client", customer: "Customer" } as const;
-const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-const SHOWN = 200;
+const num = (n: number) => n.toLocaleString("en-IN");
+const CHART_MONTHS = 6;
 
-export default async function AdminPage() {
-  const me = await requireRole("admin");
-  const u = schema.users;
+/** Dashboard (guide page 30): cards, users, scans and money for one month, plus the last six months of sales. */
+export default async function AdminDashboard({ searchParams }: PageProps<"/admin">) {
+  await requireRole("admin");
+  const sp = await searchParams;
+  const now = await requestTime();
+  const month = parseMonth(typeof sp.month === "string" ? sp.month : undefined, now);
+  const first = addMonths(month, -(CHART_MONTHS - 1));
   const o = schema.orders;
-  const [[{ total }], [{ newOrders }], rows] = await Promise.all([
-    db.select({ total: count() }).from(u),
+
+  const [[{ newOrders }], stats, allTime, lines, expenses] = await Promise.all([
     db.select({ newOrders: count() }).from(o).where(and(eq(o.status, "paid"), isNull(o.adminSeenAt))),
-    db
-      .select({ id: u.id, email: u.email, name: u.name, contactNumber: u.contactNumber, role: u.role, verifiedAt: u.emailVerifiedAt, createdAt: u.createdAt })
-      .from(u)
-      .orderBy(desc(u.createdAt))
-      .limit(SHOWN),
+    loadCardStats(month),
+    loadAllTimeSales(),
+    loadSaleLines(first, month),
+    loadExpenses(first, month),
   ]);
-  const users = rows.map((r) => ({ ...r, role: effectiveRole(r.email, r.role) }));
-  const byRole = (role: string) => users.filter((r) => r.role === role).length;
+  const m = totals(linesInMonth(lines, month), expenses.filter((e) => e.date.startsWith(`${month}-`)));
+  const chart = byMonth(lines, expenses, monthsUpTo(month, CHART_MONTHS)).map((d) => ({ ...d, label: monthShort(d.month) }));
+  const active = stats.cards.active;
+  const name = monthLong(month);
 
   return (
-    <div className="space-y-8">
-      <AreaHeading title="Admin" intro={`Signed in as ${me.email}.`} action={
-          <div className="flex flex-wrap gap-2">
-            <LinkButton href="/admin/orders">Orders</LinkButton>
-            <LinkButton href="/admin/generate" variant="secondary">
-              Generate cards
-            </LinkButton>
-            <LinkButton href="/admin/transfer" variant="secondary">
-              Transfer cards
-            </LinkButton>
-            <LinkButton href="/admin/cards" variant="secondary">
-              All cards
-            </LinkButton>
-            <LinkButton href="/admin/platforms" variant="secondary">
-              Link platforms
-            </LinkButton>
-          </div>
-        } />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl">Dashboard</h1>
+          <p className="mt-1 text-muted-foreground">Every card, every user and the money in one place.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <MonthPicker month={month} options={monthOptions(now)} />
+          <LinkButton href={`/admin/sales?month=${month}#add-expense`}>Add expense</LinkButton>
+        </div>
+      </div>
 
       {newOrders > 0 && (
         <Link href="/admin/orders?status=new" className="block rounded-xl border border-primary/40 bg-primary-soft px-5 py-4 font-medium text-primary hover:bg-primary-soft/70">
@@ -57,68 +60,108 @@ export default async function AdminPage() {
         </Link>
       )}
 
-      <ul className="grid gap-4 sm:grid-cols-3">
-        {[
-          ["Users", total],
-          ["Clients", byRole("client")],
-          ["Customers", byRole("customer")],
-        ].map(([label, n]) => (
-          <li key={label}>
-            <Card className="p-5">
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums">{n}</p>
-            </Card>
-          </li>
-        ))}
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <li>
+          <Stat label="Cards generated" value={num(stats.cards.total)} hint={`${num(stats.cards.inMonth)} in ${name}`} />
+        </li>
+        <li>
+          <Stat label="Cards sold" value={num(m.cardsSold)} hint={`In ${name} · ${num(allTime.cardsSold)} since the start`} />
+        </li>
+        <li>
+          <Stat label="Active users" value={num(stats.activeUsers)} hint="Card owners with a scan in the last 30 days" />
+        </li>
+        <li>
+          <Stat label="Scans" value={num(stats.scans.inMonth)} hint={`In ${name}, by people (bots left out)`} />
+        </li>
+        <li>
+          <Stat label="Total sales" value={formatRupees(allTime.net)} hint="Since the start, minus refunds" />
+        </li>
+        <li>
+          <Stat label={`Sales, ${monthShort(month)}`} value={formatRupees(m.net)} hint={m.refunds ? `${formatRupees(m.sales)} less ${formatRupees(m.refunds)} refunded` : "Paid orders and sold transfers"} />
+        </li>
+        <li>
+          <Stat label={`Expenses, ${monthShort(month)}`} value={formatRupees(m.expenses)} hint={<Link href={`/admin/sales?month=${month}`} className="text-primary hover:underline">See entries</Link>} />
+        </li>
+        <li>
+          <Stat label={`Profit, ${monthShort(month)}`} value={<span className={m.profit < 0 ? "text-danger" : undefined}>{formatRupees(m.profit)}</span>} hint="Sales minus expenses" />
+        </li>
       </ul>
 
-      <Card className="p-6">
-        <h2 className="text-lg">Add a client</h2>
-        <p className="mt-1 mb-4 text-sm text-muted-foreground">A TapFX staff member or a person who takes cards in bulk. Only the admin can create client logins.</p>
-        <AddClientForm />
-      </Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="text-lg">Sales and expenses</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            {monthShort(first)} to {name}
+          </p>
+          <SalesChart data={chart} />
+        </Card>
 
-      <Card className="overflow-hidden">
-        <h2 className="px-6 pt-6 text-lg">Users</h2>
-        {total > SHOWN && <p className="px-6 text-sm text-muted-foreground">Newest {SHOWN} of {total}.</p>}
-        <div className="relative mt-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="border-y border-border bg-muted/50 text-muted-foreground">
-              <tr>
-                {["Email", "Name", "Contact", "Role", "Joined", ""].map((h) => (
-                  <th key={h} className="px-4 py-2.5 font-medium">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {users.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-3">
-                    {r.email}
-                    {r.verifiedAt === null && <span className="ml-2 text-xs text-muted-foreground">(not logged in yet)</span>}
-                  </td>
-                  <td className="px-4 py-3">{r.name || "—"}</td>
-                  <td className="px-4 py-3 tabular-nums">{r.contactNumber ?? "—"}</td>
-                  <td className="px-4 py-3">{ROLE_LABEL[r.role]}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">{date.format(r.createdAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    {r.role !== "admin" && (
-                      <form action={setRole}>
-                        <input type="hidden" name="userId" value={r.id} />
-                        <input type="hidden" name="role" value={r.role === "client" ? "customer" : "client"} />
-                        <Button type="submit" variant="secondary" className="h-8 px-3 text-xs">
-                          Make {r.role === "client" ? "customer" : "client"}
-                        </Button>
-                      </form>
-                    )}
-                  </td>
+        <Card className="overflow-hidden">
+          <div className="flex items-baseline justify-between gap-3 px-5 pt-5">
+            <h2 className="text-lg">Card activity</h2>
+            <Link href="/admin/cards" className="text-sm text-primary hover:underline">
+              All cards →
+            </Link>
+          </div>
+          <p className="px-5 text-sm text-muted-foreground">Most scanned in {name}</p>
+          <div className="relative mt-3 overflow-x-auto">
+            <table className="w-full min-w-[440px] text-left text-sm">
+              <thead className="border-y border-border bg-muted/50 text-muted-foreground">
+                <tr>
+                  {["Serial no.", "Owner", "Scans", "Status"].map((h) => (
+                    <th key={h} className="px-4 py-2 font-medium">
+                      {h}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {stats.top.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                      No scans in {name}.
+                    </td>
+                  </tr>
+                )}
+                {stats.top.map((c) => (
+                  <tr key={c.id}>
+                    <td className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                      <Link href={`/admin/cards/${c.id}`} className="text-primary hover:underline">
+                        {c.serial}
+                      </Link>
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">{CARD_TYPE_LABEL[c.type]}</span>
+                    </td>
+                    <td className="max-w-48 truncate px-4 py-2.5">{c.ownerName || c.ownerEmail || <span className="text-muted-foreground">Nobody yet</span>}</td>
+                    <td className="px-4 py-2.5 tabular-nums">{num(c.scans)}</td>
+                    <td className="px-4 py-2.5">
+                      <CardStatusBadge card={c} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+
+      <Card className="p-5">
+        <h2 className="text-lg">Scan rate</h2>
+        <p className="text-sm text-muted-foreground">
+          Scans per active card ({num(active)} {active === 1 ? "card is" : "cards are"} active and switched on).
+        </p>
+        <dl className="mt-4 grid grid-cols-3 gap-3">
+          {[
+            ["Last day", stats.scans.day],
+            ["Last 7 days", stats.scans.week],
+            ["Last 30 days", stats.scans.month30],
+          ].map(([label, n]) => (
+            <div key={label} className="rounded-xl bg-muted/60 p-3">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 text-xl font-semibold tabular-nums">{scanRate(n as number, active)}</dd>
+              <dd className="text-xs text-muted-foreground">{num(n as number)} scans</dd>
+            </div>
+          ))}
+        </dl>
       </Card>
     </div>
   );

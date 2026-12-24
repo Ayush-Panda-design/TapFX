@@ -15,6 +15,7 @@ import { loadCardForAdmin } from "@/lib/cards/queries";
 import { orderNo } from "@/lib/orders/status";
 import { renderSvg } from "@/lib/qr/render";
 import { requireRole } from "@/lib/session";
+import { scanRate } from "@/lib/reports/sales";
 import { LinkForm, RenewCodeForm, StopForm } from "./forms";
 
 export const metadata: Metadata = { title: "Card" };
@@ -174,7 +175,7 @@ export default async function AdminCardPage({ params }: { params: Promise<{ id: 
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg">Scans</h2>
           <p className="text-sm text-muted-foreground">
-            {stats.opened} opened · {stats.today} today · {stats.last30} in the last 30 days
+            {stats.opened} opened · {stats.today} today · {stats.last30} in the last 30 days (about {scanRate(stats.last30, 30)} a day)
             {stats.lastAt && <> · last {formatWhen(stats.lastAt)}</>}
           </p>
         </div>

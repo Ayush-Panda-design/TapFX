@@ -1,5 +1,6 @@
 import { bigint, boolean, customType, index, integer, jsonb, pgSequence, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
 import type { PageDoc } from "../lib/pages/doc";
+import { EXPENSE_CATEGORIES } from "../lib/reports/expenses";
 
 const now = () => Date.now();
 /** Timestamps are epoch milliseconds (bigint), read back as JS numbers. */
@@ -429,3 +430,27 @@ export const linkPlatforms = pgTable("link_platforms", {
   createdAt: ms("created_at").notNull().$defaultFn(now),
 });
 export type LinkPlatformRow = typeof linkPlatforms.$inferSelect;
+
+// ---------------------------------------------------------------------------------------------------
+// Reports (roadmap step 9, guide page 30): sales come from paid orders and sold transfers; the admin enters
+// the month's expenses by hand, so profit is sales minus expenses.
+// ---------------------------------------------------------------------------------------------------
+
+export { EXPENSE_CATEGORIES, type ExpenseCategory } from "../lib/reports/expenses";
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: text("id").primaryKey(),
+    /** The day the money was spent, YYYY-MM-DD (India time). */
+    date: text("date").notNull(),
+    category: text("category", { enum: EXPENSE_CATEGORIES }).notNull(),
+    /** Whole rupees, like order totals. */
+    amount: integer("amount").notNull(),
+    note: text("note"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [index("expenses_date_idx").on(t.date)],
+);
+export type ExpenseRow = typeof expenses.$inferSelect;
