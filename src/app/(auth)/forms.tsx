@@ -39,7 +39,7 @@ const CodeInput = ({ label, autoComplete }: { label: string; autoComplete?: stri
   </Field>
 );
 
-export function EmailForm() {
+export function EmailForm({ next }: { next?: string }) {
   return (
     <FormCard
       title="Log in or sign up"
@@ -48,9 +48,12 @@ export function EmailForm() {
       submit="Send me a code"
     >
       {(state) => (
+        <>
+        {next && <input type="hidden" name="next" value={next} />}
         <Field label="Email">
           <Input name="email" type="email" autoComplete="email" required maxLength={254} autoFocus defaultValue={state?.values?.email} />
         </Field>
+        </>
       )}
     </FormCard>
   );
@@ -95,7 +98,7 @@ export function SecondStepForm({ setup }: { setup?: ReactNode }) {
   );
 }
 
-export function ProfileForm({ name, contactNumber, email, role, first }: { name: string; contactNumber: string; email: string; role: string; first: boolean }) {
+export function ProfileForm({ name, contactNumber, email, role, first, next }: { name: string; contactNumber: string; email: string; role: string; first: boolean; next?: string }) {
   return (
     <FormCard
       title={first ? "Welcome to TapFX" : "Account details"}
@@ -105,6 +108,7 @@ export function ProfileForm({ name, contactNumber, email, role, first }: { name:
     >
       {(state) => (
         <>
+          {next && <input type="hidden" name="next" value={next} />}
           <Field label="Name">
             <Input name="name" autoComplete="name" required maxLength={80} defaultValue={state?.values?.name ?? name} />
           </Field>

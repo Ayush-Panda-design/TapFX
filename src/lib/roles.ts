@@ -20,3 +20,6 @@ export function effectiveRole(email: string, stored: Role): Role {
   if (isAdminEmail(email)) return "admin";
   return stored === "admin" ? "customer" : stored;
 }
+
+/** Everyone who gets admin alerts (new orders). */
+export const adminEmailList = () => [...admins];

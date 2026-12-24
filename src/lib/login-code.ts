@@ -83,3 +83,19 @@ export async function finishLogin(code: string): Promise<CodeResult> {
 export async function cancelLogin() {
   (await cookies()).delete({ name: COOKIE, path: COOKIE_PATH });
 }
+
+const NEXT_COOKIE = "login_next";
+
+/** Remembers where to go after logging in (e.g. back to checkout). */
+export async function setLoginNext(next: string | null) {
+  const jar = await cookies();
+  if (!next) return jar.delete({ name: NEXT_COOKIE, path: COOKIE_PATH });
+  jar.set(NEXT_COOKIE, next, { httpOnly: true, secure: env.NODE_ENV === "production", sameSite: "lax", path: COOKIE_PATH, maxAge: 30 * 60 });
+}
+
+export async function takeLoginNext(): Promise<string | null> {
+  const jar = await cookies();
+  const v = jar.get(NEXT_COOKIE)?.value ?? null;
+  if (v) jar.delete({ name: NEXT_COOKIE, path: COOKIE_PATH });
+  return v;
+}

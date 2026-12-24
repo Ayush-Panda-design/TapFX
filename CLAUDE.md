@@ -21,5 +21,6 @@ Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind v4 + Drizzle/P
 - Products, prices and card features live in `src/lib/catalog.ts` until the admin panel exists. Product photos are in `public/products/`.
 - Public pages are retail only: never link or mention the client area or bulk card tools on them (guide page 2).
 - After changing products or prices, regenerate the booklet PDF: `npm run dev`, then `npm run booklet:pdf`.
-- No payments yet; limits are in `src/lib/limits.ts`.
+- Payments: Razorpay Payment Links (`src/lib/payments.ts`). Only `markPaid` in `src/lib/orders/service.ts` may set an order paid; it must stay idempotent (one payment = one order). Never trust prices, amounts or status from the client or the return URL; re-check with Razorpay. The test gateway must never run in production.
+- QR limits are in `src/lib/limits.ts`.
 - Do not commit `.env.local` or `data/`.

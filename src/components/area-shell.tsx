@@ -33,6 +33,10 @@ export function AreaHeading({ title, intro, action }: { title: string; intro: Re
         <h1 className="text-3xl">{title}</h1>
         <p className="mt-1 text-muted-foreground">
           {intro}{" "}
+          <Link href="/orders" className="text-primary hover:underline">
+            My orders
+          </Link>
+          {" · "}
           <Link href="/account" className="text-primary hover:underline">
             Account details
           </Link>

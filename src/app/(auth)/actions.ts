@@ -6,9 +6,10 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { emailField } from "@/lib/email-field";
 import { newId } from "@/lib/ids";
-import { cancelLogin, finishLogin, startLogin } from "@/lib/login-code";
+import { cancelLogin, finishLogin, setLoginNext, startLogin, takeLoginNext } from "@/lib/login-code";
 import { normalizePhone } from "@/lib/phone";
 import { rateLimit } from "@/lib/ratelimit";
+import { safeNext } from "@/lib/safe-next";
 import { clientIp } from "@/lib/request";
 import { effectiveRole, homeFor, isAdminEmail } from "@/lib/roles";
 import { createSession, destroyAllSessions, destroySession, getSession, requireLogin } from "@/lib/session";
@@ -30,6 +31,7 @@ export async function requestCode(_prev: FormState, formData: FormData): Promise
   if (!byIp.ok || !byEmail.ok) return { error: "Too many codes asked for. Please wait a few minutes and try again." };
 
   if (!(await startLogin(email))) return { error: "We couldn't send the email just now. Please try again in a few minutes." };
+  await setLoginNext(safeNext(formData.get("next")));
   redirect("/login");
 }
 
@@ -70,11 +72,14 @@ export async function verifyCode(_prev: FormState, formData: FormData): Promise<
   }
   await createSession(user.id);
   const role = effectiveRole(user.email, user.role);
-  redirect(user.name && user.contactNumber ? homeFor(role) : "/account");
+  const next = safeNext(await takeLoginNext());
+  if (!(user.name && user.contactNumber)) redirect(next ? `/account?next=${encodeURIComponent(next)}` : "/account");
+  redirect(next ?? homeFor(role));
 }
 
 export async function useDifferentEmail() {
   await cancelLogin();
+  await setLoginNext(null);
   redirect("/login");
 }
 
@@ -126,7 +131,7 @@ export async function saveProfile(_prev: FormState, formData: FormData): Promise
   if (!contactNumber) return { error: "Enter a valid mobile number, for example 98765 43210", values };
 
   await db.update(schema.users).set({ name: parsed.data.name, contactNumber }).where(eq(schema.users.id, user.id));
-  redirect(homeFor(user.role));
+  redirect(safeNext(formData.get("next")) ?? homeFor(user.role));
 }
 
 export async function logout() {

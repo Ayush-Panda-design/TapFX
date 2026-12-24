@@ -200,3 +200,6 @@ export const FAQ: { q: string; a: string }[] = [
 export function formatRupees(amount: number): string {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
 }
+
+/** Delivery charge per order in rupees (0 = free delivery). PLACEHOLDER: set the real charge before launch. */
+export const DELIVERY_CHARGE = 0;

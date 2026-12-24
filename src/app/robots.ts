@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/dashboard", "/r/", "/qr-unavailable", "/login", "/account"],
+      disallow: ["/dashboard", "/r/", "/qr-unavailable", "/login", "/account", "/checkout", "/orders", "/pay", "/api/"],
     },
     sitemap: `${base}/sitemap.xml`,
   };

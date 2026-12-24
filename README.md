@@ -11,7 +11,9 @@ A full-stack QR code SaaS (brand name and tagline live in `src/lib/brand.ts`).
 - **Scan analytics**: scans per day, unique scanners, countries, devices, OS, browsers, referrers. Bots and link-preview crawlers are filtered out.
 - **Accounts**: log in with a **6-digit code sent by email** (no passwords; the first login creates the account). Contact number saved with every account. **Three roles**: admin, client, customer, each with its own area (`/admin`, `/client`, `/dashboard`). Admins are the emails in `ADMIN_EMAILS` and also need an **authenticator app** code. Only the admin creates client logins.
 - **Email**: in development, emails are printed to the server console (no provider needed). In production set `RESEND_API_KEY` and `EMAIL_FROM` (Resend free tier; verify a sending domain first).
-- No payments yet. Limits live in `src/lib/limits.ts`.
+- **Online ordering** (`/order` → `/checkout`): choose a card, add its details and delivery address, pay online with **Razorpay Payment Links** (UPI, cards, net banking on Razorpay's own page). Prices always come from `src/lib/catalog.ts` on the server. A paid order is recorded **exactly once** (a conditional update, keyed by the Razorpay link, and a unique payment id), whether the customer returns to the site, the webhook arrives, or both. Customers follow their orders at `/orders` (status, tracking, design approval for Magic cards); the admin gets an email and a "new orders" alert, and updates status, courier and tracking at `/admin/orders`. Every status change emails the customer.
+- **Payments setup**: set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and in the Razorpay dashboard add a webhook to `<APP_URL>/api/payments/razorpay/webhook` for the event `payment_link.paid`. Without keys, local and preview sites use a **built-in test gateway** (`/pay/test/...`, no money moves); the live site refuses checkout until keys are set.
+- Plan limits for QR codes live in `src/lib/limits.ts`.
 
 ## Run it locally
 
@@ -82,7 +84,8 @@ Free tiers have quotas. Heavy scan traffic will outgrow them: plan to upgrade th
 
 ## Known gaps (not built yet)
 
-- Payments and plan limits (placeholder single plan in `src/lib/limits.ts`).
+- QR plan limits (placeholder single plan in `src/lib/limits.ts`); subscriptions arrive in step 11.
+- Refunds are made in the Razorpay dashboard and then marked here; there is no automatic refund sync yet.
 - Public REST API, bulk CSV creation, teams, custom domains, hosted landing pages.
 - Admin panel for abuse reports (they are stored in the `abuse_reports` table).
 - Scan analytics use SQL over raw events (fine to ~millions of rows); add daily rollups beyond that.

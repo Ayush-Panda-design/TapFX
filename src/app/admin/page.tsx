@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { count, desc } from "drizzle-orm";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
+import Link from "next/link";
 import { db, schema } from "@/db";
 import { AreaHeading } from "@/components/area-shell";
-import { Button, Card } from "@/components/ui";
+import { Button, Card, LinkButton } from "@/components/ui";
 import { effectiveRole } from "@/lib/roles";
 import { requireRole } from "@/lib/session";
 import { setRole } from "./actions";
@@ -17,8 +18,10 @@ const SHOWN = 200;
 export default async function AdminPage() {
   const me = await requireRole("admin");
   const u = schema.users;
-  const [[{ total }], rows] = await Promise.all([
+  const o = schema.orders;
+  const [[{ total }], [{ newOrders }], rows] = await Promise.all([
     db.select({ total: count() }).from(u),
+    db.select({ newOrders: count() }).from(o).where(and(eq(o.status, "paid"), isNull(o.adminSeenAt))),
     db
       .select({ id: u.id, email: u.email, name: u.name, contactNumber: u.contactNumber, role: u.role, verifiedAt: u.emailVerifiedAt, createdAt: u.createdAt })
       .from(u)
@@ -30,7 +33,13 @@ export default async function AdminPage() {
 
   return (
     <div className="space-y-8">
-      <AreaHeading title="Admin" intro={`Signed in as ${me.email}.`} />
+      <AreaHeading title="Admin" intro={`Signed in as ${me.email}.`} action={<LinkButton href="/admin/orders">Orders</LinkButton>} />
+
+      {newOrders > 0 && (
+        <Link href="/admin/orders?status=new" className="block rounded-xl border border-primary/40 bg-primary-soft px-5 py-4 font-medium text-primary hover:bg-primary-soft/70">
+          {newOrders === 1 ? "1 new order" : `${newOrders} new orders`} waiting to be opened →
+        </Link>
+      )}
 
       <ul className="grid gap-4 sm:grid-cols-3">
         {[

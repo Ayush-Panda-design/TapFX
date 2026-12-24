@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { asc, eq } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { db, schema } from "@/db";
+import { History, OrderDetails, Progress, StatusBadge, formatWhen } from "@/components/order-view";
+import { Card } from "@/components/ui";
+import { markSeenByAdmin } from "@/lib/orders/queries";
+import { orderNo } from "@/lib/orders/status";
+import { requireRole } from "@/lib/session";
+import { UpdateOrderForm } from "./update-form";
+
+export const metadata: Metadata = { title: "Order" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function AdminOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireRole("admin");
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const [order] = await db.select().from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
+  if (!order) notFound();
+  await markSeenByAdmin(order);
+  const events = await db
+    .select({ status: schema.orderEvents.status, note: schema.orderEvents.note, at: schema.orderEvents.at })
+    .from(schema.orderEvents)
+    .where(eq(schema.orderEvents.orderId, id))
+    .orderBy(asc(schema.orderEvents.at));
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/admin/orders" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Orders
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl">Order {orderNo(order.number)}</h1>
+          <StatusBadge status={order.status} />
+        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Placed {formatWhen(order.createdAt)}
+          {order.paidAt && <> · paid {formatWhen(order.paidAt)}</>}
+          {order.paymentId && <> · payment {order.paymentId}</>}
+          {order.gateway === "test" && <> · test payment</>}
+        </p>
+      </div>
+      <Progress order={order} />
+      {order.status !== "pending_payment" && (
+        <Card className="p-6">
+          <h2 className="text-lg">Update order</h2>
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">
+            The customer gets an email at every status change. Refunds are made in the Razorpay dashboard; then mark the order Refunded here.
+          </p>
+          <UpdateOrderForm id={order.id} status={order.status} courier={order.courier ?? ""} trackingNo={order.trackingNo ?? ""} />
+        </Card>
+      )}
+      <OrderDetails order={order} />
+      <History events={events} />
+    </div>
+  );
+}
