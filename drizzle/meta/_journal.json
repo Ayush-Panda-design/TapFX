@@ -29,6 +29,13 @@
       "when": 1798092499146,
       "tag": "0003_card_records",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798094278686,
+      "tag": "0004_card_generator",
+      "breakpoints": true
     }
   ]
 }

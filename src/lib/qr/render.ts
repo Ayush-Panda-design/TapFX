@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { DEFAULT_STYLE, LOGO_DATA_URI, styleSchema, type DotShape, type EyeBall, type EyeFrame, type QrStyle } from "./style";
+import { DEFAULT_STYLE, LOGO_DATA_URI, styleSchema, type DotShape, type EyeBall, type QrStyle } from "./style";
 
 /**
  * Pure, isomorphic QR renderer: text + style -> SVG string.
@@ -64,13 +64,6 @@ function dotPath(shape: DotShape, x: number, y: number): string {
   }
 }
 
-/** Outer 7x7 ring with a 5x5 hole, using even-odd fill. */
-function eyeFramePath(shape: EyeFrame, x: number, y: number): string {
-  const r = shape === "square" ? 0 : shape === "rounded" ? 1.8 : 3.5;
-  const ri = shape === "square" ? 0 : shape === "rounded" ? 0.9 : 2.5;
-  return roundRect(x, y, 7, 7, r) + roundRect(x + 1, y + 1, 5, 5, ri);
-}
-
 /** Inner 3x3 pupil. */
 function eyeBallPath(shape: EyeBall, x: number, y: number): string {
   switch (shape) {
@@ -100,7 +93,21 @@ const inFinder = (r: number, c: number, n: number) =>
 /** Escapes attribute values defensively, even though inputs are already validated. */
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
-export function renderSvg(text: string, styleInput: Partial<QrStyle> = {}): string {
+/** The QR as vector parts, in module units (one unit = one module). Shared by the SVG and the print PDF. */
+export interface QrParts {
+  total: number;
+  bg: string;
+  fg: string;
+  eyeColor: string;
+  /** All data modules, one path. */
+  dots: string;
+  /** Finder rings: outer shape, and the hole to cut out of it. */
+  frames: { outer: string; inner: string }[];
+  balls: string;
+  logo: { x: number; y: number; side: number; href: string } | null;
+}
+
+export function qrParts(text: string, styleInput: Partial<QrStyle> = {}): QrParts {
   // Re-validate every time: colors, logo URIs etc. must never reach the SVG unchecked.
   const style = styleSchema.parse({ ...DEFAULT_STYLE, ...styleInput });
   // A logo punches a hole in the data modules, so force maximum error correction.
@@ -134,25 +141,33 @@ export function renderSvg(text: string, styleInput: Partial<QrStyle> = {}): stri
     [margin + n - 7, margin],
     [margin, margin + n - 7],
   ];
-  const frames = eyes.map(([x, y]) => eyeFramePath(style.eyeFrame, x, y)).join("");
+  const fr = style.eyeFrame;
+  const ro = fr === "square" ? 0 : fr === "rounded" ? 1.8 : 3.5;
+  const ri = fr === "square" ? 0 : fr === "rounded" ? 0.9 : 2.5;
+  const frames = eyes.map(([x, y]) => ({ outer: roundRect(x, y, 7, 7, ro), inner: roundRect(x + 1, y + 1, 5, 5, ri) }));
   const balls = eyes.map(([x, y]) => eyeBallPath(style.eyeBall, x, y)).join("");
 
-  let logo = "";
+  let logo: QrParts["logo"] = null;
   if (hole && style.logo) {
     const side = n * style.logo.size;
-    const lx = margin + n / 2 - side / 2;
-    const ly = margin + n / 2 - side / 2;
-    logo =
-      `<rect x="${f(lx - 0.6)}" y="${f(ly - 0.6)}" width="${f(side + 1.2)}" height="${f(side + 1.2)}" rx="1" fill="${style.bg}"/>` +
-      `<image href="${esc(style.logo.href)}" x="${f(lx)}" y="${f(ly)}" width="${f(side)}" height="${f(side)}" preserveAspectRatio="xMidYMid meet"/>`;
+    logo = { x: margin + n / 2 - side / 2, y: margin + n / 2 - side / 2, side, href: style.logo.href };
   }
+  return { total, bg: style.bg, fg: style.fg, eyeColor, dots, frames, balls, logo };
+}
 
+export function renderSvg(text: string, styleInput: Partial<QrStyle> = {}): string {
+  const q = qrParts(text, styleInput);
+  const { total } = q;
+  const logo = q.logo
+    ? `<rect x="${f(q.logo.x - 0.6)}" y="${f(q.logo.y - 0.6)}" width="${f(q.logo.side + 1.2)}" height="${f(q.logo.side + 1.2)}" rx="1" fill="${q.bg}"/>` +
+      `<image href="${esc(q.logo.href)}" x="${f(q.logo.x)}" y="${f(q.logo.y)}" width="${f(q.logo.side)}" height="${f(q.logo.side)}" preserveAspectRatio="xMidYMid meet"/>`
+    : "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="geometricPrecision">` +
-    `<rect width="${total}" height="${total}" fill="${style.bg}"/>` +
-    `<path d="${dots}" fill="${style.fg}"/>` +
-    `<path d="${frames}" fill="${eyeColor}" fill-rule="evenodd"/>` +
-    `<path d="${balls}" fill="${eyeColor}"/>` +
+    `<rect width="${total}" height="${total}" fill="${q.bg}"/>` +
+    `<path d="${q.dots}" fill="${q.fg}"/>` +
+    `<path d="${q.frames.map((e) => e.outer + e.inner).join("")}" fill="${q.eyeColor}" fill-rule="evenodd"/>` +
+    `<path d="${q.balls}" fill="${q.eyeColor}"/>` +
     logo +
     `</svg>`
   );

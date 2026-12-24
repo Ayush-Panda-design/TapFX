@@ -34,10 +34,13 @@ export default async function AdminPage() {
   return (
     <div className="space-y-8">
       <AreaHeading title="Admin" intro={`Signed in as ${me.email}.`} action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <LinkButton href="/admin/orders">Orders</LinkButton>
+            <LinkButton href="/admin/generate" variant="secondary">
+              Generate cards
+            </LinkButton>
             <LinkButton href="/admin/cards" variant="secondary">
-              Cards
+              All cards
             </LinkButton>
           </div>
         } />

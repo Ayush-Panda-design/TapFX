@@ -3,12 +3,11 @@ import Link from "next/link";
 import { and, desc, eq, ilike, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CARD_TYPES } from "@/db/schema";
-import { Card, Input, Select } from "@/components/ui";
+import { Card, Input, LinkButton, Select } from "@/components/ui";
 import { CardStatusBadge } from "@/components/card-view";
 import { formatWhen } from "@/components/order-view";
 import { CARD_TYPE_LABEL, parseSerialSearch } from "@/lib/cards/meta";
 import { requireRole } from "@/lib/session";
-import { CreateCardsForm } from "./create-form";
 
 export const metadata: Metadata = { title: "Cards" };
 
@@ -46,19 +45,16 @@ export default async function AdminCardsPage({ searchParams }: { searchParams: S
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/admin" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Admin
-        </Link>
-        <h1 className="mt-2 text-3xl">Cards</h1>
-        <p className="mt-1 text-muted-foreground">Every printed card: its serial number, short link, where it opens and whether it is on.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href="/admin" className="text-sm text-muted-foreground hover:text-foreground">
+            ← Admin
+          </Link>
+          <h1 className="mt-2 text-3xl">All cards</h1>
+          <p className="mt-1 text-muted-foreground">Every printed card: its serial number, short link, where it opens and whether it is on.</p>
+        </div>
+        <LinkButton href="/admin/generate">Generate cards</LinkButton>
       </div>
-
-      <Card className="p-6">
-        <h2 className="text-lg">Create cards</h2>
-        <p className="mt-1 mb-4 text-sm text-muted-foreground">For test cards and one-offs. Cards for an online order are created from the order page.</p>
-        <CreateCardsForm types={CARD_TYPES.map((t) => ({ value: t, label: CARD_TYPE_LABEL[t] }))} />
-      </Card>
 
       <form className="flex flex-wrap gap-2">
         <Input name="q" defaultValue={q} placeholder="Serial no., short code, owner email or phone" className="max-w-xs" />

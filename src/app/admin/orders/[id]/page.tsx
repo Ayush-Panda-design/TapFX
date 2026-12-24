@@ -5,10 +5,10 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { History, OrderDetails, Progress, StatusBadge, formatWhen } from "@/components/order-view";
 import { CardStatusBadge } from "@/components/card-view";
-import { Button, Card } from "@/components/ui";
+import { Card, LinkButton } from "@/components/ui";
 import { cardLink } from "@/lib/cards/meta";
 import { cardsForOrder } from "@/lib/cards/queries";
-import { createOrderCardsAction } from "../../cards/actions";
+import { GENERATOR_TYPES } from "@/lib/cards/templates";
 import { markSeenByAdmin } from "@/lib/orders/queries";
 import { orderNo } from "@/lib/orders/status";
 import { requireRole } from "@/lib/session";
@@ -62,15 +62,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       {order.status !== "pending_payment" && order.status !== "cancelled" && order.status !== "refunded" && (
         <Card className="p-6">
           <h2 className="text-lg">Cards</h2>
-          {cards.length === 0 ? (
+          {cards.length === 0 && !(GENERATOR_TYPES as readonly string[]).includes(order.product) ? (
+            <p className="mt-2 text-sm text-muted-foreground">{order.productName} cards are made once their digital page is set up, in a later step.</p>
+          ) : cards.length === 0 ? (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                Create {order.quantity === 1 ? "the card" : `the ${order.quantity} cards`} for this order: serial numbers and short links, owned by the customer and already active
+                Generate {order.quantity === 1 ? "the card" : `the ${order.quantity} cards`} for this order, with the design the customer chose. They belong to the customer and are active at once
                 {order.details.link1 ? ", opening the link from checkout." : "."}
               </p>
-              <form action={createOrderCardsAction.bind(null, order.id)}>
-                <Button type="submit">Create {order.quantity === 1 ? "card" : `${order.quantity} cards`}</Button>
-              </form>
+              <LinkButton href={`/admin/generate?order=${order.id}`}>Generate {order.quantity === 1 ? "card" : `${order.quantity} cards`}</LinkButton>
             </div>
           ) : (
             <ul className="mt-3 divide-y divide-border text-sm">
