@@ -131,7 +131,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
                     </Link>
                   </td>
                   <td className="px-4 py-2.5 font-mono text-xs">{cardLink(c)}</td>
-                  <td className="max-w-56 truncate px-4 py-2.5">{c.destination ?? <span className="text-muted-foreground">No link</span>}</td>
+                  <td className="max-w-56 truncate px-4 py-2.5">{c.opens === "page" ? "Multi-link page" : (c.destination ?? <span className="text-muted-foreground">No link</span>)}</td>
                   <td className="px-4 py-2.5">
                     <CardStatusBadge card={c} />
                   </td>

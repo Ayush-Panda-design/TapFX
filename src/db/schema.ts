@@ -1,8 +1,10 @@
-import { bigint, boolean, index, integer, jsonb, pgSequence, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, customType, index, integer, jsonb, pgSequence, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import type { PageDoc } from "../lib/pages/doc";
 
 const now = () => Date.now();
 /** Timestamps are epoch milliseconds (bigint), read back as JS numbers. */
 const ms = (name: string) => bigint(name, { mode: "number" });
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -301,8 +303,10 @@ export const cards = pgTable(
     activationCode: text("activation_code"),
     /** Wrong activation codes tried; at ACTIVATION_MAX_FAILS the card waits for a new code from the admin. */
     activationFails: integer("activation_fails").notNull().default(0),
-    /** Where a tap or scan goes while the card is active. */
+    /** Where a tap or scan goes while the card is active and opens one link. */
     destination: text("destination"),
+    /** "page": the card opens its multi-link page (Master and Magic). Only set once that page is published. */
+    opens: text("opens", { enum: ["link", "page"] }).notNull().default("link"),
     /** Set when the admin stops the card; it then shows "This card is not active". */
     stoppedAt: ms("stopped_at"),
     stopReason: text("stop_reason"),
@@ -345,7 +349,7 @@ export const cardScans = pgTable(
 );
 
 /** History of every change to a card (guide page 23: "keep a history of every change"). */
-export const CARD_ACTIONS = ["created", "link_changed", "stopped", "restarted", "activated", "transferred", "new_activation_code"] as const;
+export const CARD_ACTIONS = ["created", "link_changed", "stopped", "restarted", "activated", "transferred", "new_activation_code", "page_published", "opens_page"] as const;
 export const cardEvents = pgTable(
   "card_events",
   {
@@ -359,3 +363,69 @@ export const cardEvents = pgTable(
   },
   (t) => [index("card_events_card_idx").on(t.cardId, t.at)],
 );
+
+// ---------------------------------------------------------------------------------------------------
+// Multi-link pages (roadmap step 8, guide pages 26 to 29): Master and Magic cards open one page with all of the
+// business's links, in its own logo and colours. Owners edit a draft; visitors only ever see what was published.
+// ---------------------------------------------------------------------------------------------------
+
+export const cardPages = pgTable("card_pages", {
+  cardId: text("card_id")
+    .primaryKey()
+    .references(() => cards.id, { onDelete: "cascade" }),
+  draft: jsonb("draft").$type<PageDoc>().notNull(),
+  /** What visitors see: only finished, switched-on links. Null until the first Publish. */
+  published: jsonb("published").$type<PageDoc>(),
+  publishedAt: ms("published_at"),
+  /** "Powered by TapFX" at the bottom. On by default; only the admin can switch it off. */
+  poweredBy: boolean("powered_by").notNull().default(true),
+  /** Goes up with every save, so two people editing the same page can't overwrite each other unseen. */
+  version: integer("version").notNull().default(1),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: ms("updated_at").notNull().$defaultFn(now),
+});
+export type CardPageRow = typeof cardPages.$inferSelect;
+
+/** Logos, cover pictures and own icons, already resized and re-encoded. The id never gets new content. */
+export const pageImages = pgTable(
+  "page_images",
+  {
+    id: text("id").primaryKey(),
+    /** Null for the icons of platforms the admin added. */
+    cardId: text("card_id").references(() => cards.id, { onDelete: "cascade" }),
+    mime: text("mime").notNull(),
+    bytes: bytea("bytes").notNull(),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [index("page_images_card_idx").on(t.cardId)],
+);
+
+/** Every tap on a button of a multi-link page: which link, date and time. Nothing about the visitor is kept. */
+export const pageTaps = pgTable(
+  "page_taps",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    cardId: text("card_id").notNull().references(() => cards.id, { onDelete: "cascade" }),
+    linkId: text("link_id").notNull(),
+    platform: text("platform").notNull(),
+    ts: ms("ts").notNull(),
+  },
+  (t) => [index("page_taps_card_ts_idx").on(t.cardId, t.ts)],
+);
+
+/**
+ * The admin's changes to the platform list (guide page 29: "Admin can add or hide a platform (name, icon file,
+ * link format) without a developer"). Built-in platforms are in lib/pages/platforms.ts; a row with the same id
+ * hides one or replaces its icon, and other rows are platforms the admin added.
+ */
+export const linkPlatforms = pgTable("link_platforms", {
+  id: text("id").primaryKey(),
+  /** Added platforms only. */
+  name: text("name"),
+  /** Added platforms only: https://example.com/{value} */
+  urlFormat: text("url_format"),
+  iconImageId: text("icon_image_id").references(() => pageImages.id, { onDelete: "set null" }),
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: ms("created_at").notNull().$defaultFn(now),
+});
+export type LinkPlatformRow = typeof linkPlatforms.$inferSelect;

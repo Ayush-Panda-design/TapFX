@@ -25,6 +25,6 @@ export async function changeOwnLinkAction(_prev: OwnCardState, formData: FormDat
   const d = checkCardDestination(parsed.data.link);
   if (!d.ok) return { error: d.error, values };
   if (!(await changeLink(card, d.url, user.id, mine))) return { error: "Card not found." };
-  revalidatePath("/my-cards");
+  revalidatePath("/my-cards", "layout");
   return { message: "Saved. The next tap or scan opens the new link." };
 }

@@ -1,5 +1,6 @@
 import type { CardRow } from "@/db/schema";
 import { env } from "@/lib/env";
+import { linkName } from "@/lib/pages/platforms";
 
 export { CARD_TYPE_LABEL, SERIAL_PREFIX, formatSerial } from "./serial";
 
@@ -17,11 +18,17 @@ export function cardLink(card: Pick<CardRow, "type" | "shortCode">): string {
 }
 
 export type CardStatus = "stopped" | "not_activated" | "no_link" | "active";
-export function cardStatus(card: Pick<CardRow, "state" | "stoppedAt" | "destination">): CardStatus {
+export function cardStatus(card: Pick<CardRow, "state" | "stoppedAt" | "destination" | "opens">): CardStatus {
   if (card.stoppedAt) return "stopped";
   if (card.state !== "active") return "not_activated";
-  if (!card.destination) return "no_link";
+  if (card.opens !== "page" && !card.destination) return "no_link";
   return "active";
 }
+
+/** Where the card opens, in words: "Multi-link page", "Google review" or the website's name. */
+export const opensLabel = (card: Pick<CardRow, "opens" | "destination">): string | null => (card.opens === "page" ? "Multi-link page" : card.destination ? linkName(card.destination) : null);
+
+/** The public address of a card's multi-link page. */
+export const pageLink = (card: Pick<CardRow, "shortCode">): string => `${env.APP_URL.replace(/\/$/, "")}/p/${card.shortCode}`;
 
 export const STATUS_LABEL: Record<CardStatus, string> = { active: "Active", stopped: "Stopped", not_activated: "Not activated", no_link: "No link yet" };

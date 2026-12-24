@@ -14,6 +14,7 @@ import { qrColourOk } from "@/lib/cards/qr-style";
 import { createCards } from "@/lib/cards/service";
 import { GENERATOR_TYPES, MAX_BATCH, templateById } from "@/lib/cards/templates";
 import { newId, newShortCode } from "@/lib/ids";
+import { createPagesForOrder } from "@/lib/pages/service";
 import { validateFields } from "@/lib/orders/validate";
 import { hexColor } from "@/lib/qr/style";
 import { requireRole } from "@/lib/session";
@@ -107,6 +108,8 @@ export async function generateCards(_prev: GenerateState, formData: FormData): P
       { type: v.type, count: quantity, byUserId: admin.id, design: tpl.id, destination, ownerUserId: order?.userId ?? null, orderId: order?.id ?? null, batchId, state: order ? "active" : "new" },
       tx,
     );
+    // An ordered Master or Magic card opens its own multi-link page from the first tap.
+    if (order) await createPagesForOrder(tx, created, order, admin.id);
     await tx.update(schema.cardBatches).set({ firstSerial: created[0].serial, lastSerial: created.at(-1)!.serial }).where(eq(schema.cardBatches.id, batchId));
     return { ok: true as const };
   });

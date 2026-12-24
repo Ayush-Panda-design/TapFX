@@ -18,7 +18,7 @@ const site = (path: string) => new URL(path, env.APP_URL);
 async function findCard(code: string) {
   if (!SHORT_CODE_RE.test(code)) return null;
   const [card] = await db
-    .select({ id: schema.cards.id, state: schema.cards.state, stoppedAt: schema.cards.stoppedAt, destination: schema.cards.destination })
+    .select({ id: schema.cards.id, state: schema.cards.state, stoppedAt: schema.cards.stoppedAt, destination: schema.cards.destination, opens: schema.cards.opens })
     .from(schema.cards)
     .where(eq(schema.cards.shortCode, code))
     .limit(1);
@@ -43,7 +43,7 @@ export async function handleCardScan(req: NextRequest, code: string) {
   );
 
   // Temporary redirect (302, never cached), so a changed link works on the very next tap.
-  if (status === "active") return NextResponse.redirect(card.destination!, { status: 302, headers: NO_STORE });
+  if (status === "active") return NextResponse.redirect(card.opens === "page" ? site(`/p/${code}`) : card.destination!, { status: 302, headers: NO_STORE });
   // Not activated yet: "Log in to activate" for this very card (guide page 25, steps 5 to 7).
   if (status === "not_activated") return NextResponse.redirect(site(`/activate/${code}`), { status: 302, headers: NO_STORE });
   return NextResponse.redirect(site(`/card-status/${PAGE[status]}`), { status: 302, headers: NO_STORE });

@@ -16,9 +16,9 @@ const schemaIn = z.object({
   details: z.string().trim().max(1000).optional(),
 });
 
-/** Accepts either a full short link (https://host/r/AbC1234) or the bare code. */
+/** Accepts a full short link (https://host/r/AbC1234), a card's link or page (/c/, /v/, /p/), or the bare code. */
 function extractCode(link: string): string | null {
-  const m = link.match(/\/r\/([0-9A-Za-z]{4,12})(?:[/?#]|$)/);
+  const m = link.match(/\/[rcvp]\/([0-9A-Za-z]{4,12})(?:[/?#]|$)/);
   const code = m?.[1] ?? link;
   return SHORT_CODE_RE.test(code) ? code : null;
 }

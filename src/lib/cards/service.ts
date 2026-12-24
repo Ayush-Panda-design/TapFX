@@ -68,17 +68,18 @@ export async function createCards(input: NewCards, outer?: Tx): Promise<CardRow[
 /**
  * Saves where the card opens. `only` is checked in the same statement as the change (e.g. "still with this
  * client"), so a card that changed hands a moment ago is never edited by its old holder. False if refused.
+ * A card that was opening its multi-link page opens this one link instead from now on.
  */
 export async function changeLink(card: CardRow, destination: string, byUserId: string, only?: SQL): Promise<boolean> {
-  if (card.destination === destination) return true;
+  if (card.destination === destination && card.opens === "link") return true;
   return db.transaction(async (tx) => {
     const done = await tx
       .update(schema.cards)
-      .set({ destination, updatedAt: Date.now() })
+      .set({ destination, opens: "link", updatedAt: Date.now() })
       .where(only ? and(eq(schema.cards.id, card.id), only) : eq(schema.cards.id, card.id))
       .returning({ id: schema.cards.id });
     if (!done.length) return false;
-    await tx.insert(schema.cardEvents).values({ cardId: card.id, action: "link_changed", detail: { from: card.destination, to: destination }, byUserId });
+    await tx.insert(schema.cardEvents).values({ cardId: card.id, action: "link_changed", detail: { from: card.opens === "page" ? "multi-link page" : card.destination, to: destination }, byUserId });
     return true;
   });
 }
@@ -214,7 +215,7 @@ export async function activateCard(cardId: string, user: { id: string; email: st
     await tx.insert(schema.cardEvents).values({
       cardId: card.id,
       action: "activated",
-      detail: { owner: user.email, from: card.clientUserId ? "client" : "stock", link: card.destination },
+      detail: { owner: user.email, from: card.clientUserId ? "client" : "stock", link: card.opens === "page" ? "multi-link page" : card.destination },
       byUserId: user.id,
       at,
     });

@@ -21,7 +21,7 @@ export async function loadBatch(id: string) {
   const [batch] = await db.select().from(schema.cardBatches).where(eq(schema.cardBatches.id, id)).limit(1);
   if (!batch) return null;
   const cards = await db
-    .select({ id: schema.cards.id, serial: schema.cards.serial, shortCode: schema.cards.shortCode, type: schema.cards.type, state: schema.cards.state, stoppedAt: schema.cards.stoppedAt, destination: schema.cards.destination, ownerUserId: schema.cards.ownerUserId })
+    .select({ id: schema.cards.id, serial: schema.cards.serial, shortCode: schema.cards.shortCode, type: schema.cards.type, state: schema.cards.state, stoppedAt: schema.cards.stoppedAt, destination: schema.cards.destination, opens: schema.cards.opens, ownerUserId: schema.cards.ownerUserId })
     .from(schema.cards)
     .where(eq(schema.cards.batchId, id))
     .orderBy(asc(schema.cards.number));

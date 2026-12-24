@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Client area" };
 export default async function ClientPage() {
   const user = await requireRole("client");
   const c = schema.cards;
-  const fields = { id: c.id, serial: c.serial, type: c.type, destination: c.destination, stoppedAt: c.stoppedAt, activatedAt: c.activatedAt };
+  const fields = { id: c.id, serial: c.serial, type: c.type, destination: c.destination, opens: c.opens, stoppedAt: c.stoppedAt, activatedAt: c.activatedAt };
   const [waiting, activated] = await Promise.all([
     db.select(fields).from(c).where(and(eq(c.clientUserId, user.id), eq(c.state, "with_client"))).orderBy(asc(c.number)).limit(1000),
     db.select(fields).from(c).where(and(eq(c.clientUserId, user.id), eq(c.state, "active"))).orderBy(desc(c.activatedAt)).limit(200),
@@ -69,7 +69,7 @@ export default async function ClientPage() {
                     </td>
                     <td className="px-4 py-2.5">{CARD_TYPE_LABEL[x.type]}</td>
                     <td className="max-w-72 truncate px-4 py-2.5">
-                      {x.stoppedAt ? <span className="text-danger">Stopped by TapFX</span> : x.destination ?? <span className="text-muted-foreground">No link yet</span>}
+                      {x.stoppedAt ? <span className="text-danger">Stopped by TapFX</span> : x.opens === "page" ? "Multi-link page" : (x.destination ?? <span className="text-muted-foreground">No link yet</span>)}
                     </td>
                   </tr>
                 ))}

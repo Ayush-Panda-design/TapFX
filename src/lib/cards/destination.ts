@@ -1,4 +1,4 @@
-import { cleanUrl } from "@/lib/orders/validate";
+import { cleanUrl } from "@/lib/clean-url";
 import { assertDestinationAllowed } from "@/lib/safe-url";
 
 /** A card's link: https only, no loops to our own short links, no private addresses (in production). */

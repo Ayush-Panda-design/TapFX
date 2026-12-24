@@ -15,4 +15,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/client/:path*", "/admin/:path*", "/account/:path*", "/checkout", "/orders/:path*", "/pay/:path*", "/my-cards"] };
+export const config = { matcher: ["/dashboard/:path*", "/client/:path*", "/admin/:path*", "/account/:path*", "/checkout", "/orders/:path*", "/pay/:path*", "/my-cards/:path*"] };
