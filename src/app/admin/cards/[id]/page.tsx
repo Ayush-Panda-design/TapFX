@@ -70,6 +70,9 @@ export default async function AdminCardPage({ params }: { params: Promise<{ id: 
           >
             Download QR (SVG)
           </a>
+          <a href={`/admin/cards/${card.id}/pdf`} className="block text-sm font-medium text-primary hover:underline">
+            Print PDF of this card
+          </a>
           <p className="text-xs text-muted-foreground">The QR and the NFC chip hold this link. It never changes; only where it opens does.</p>
         </Card>
 

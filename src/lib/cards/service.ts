@@ -15,6 +15,7 @@ type NewCards = {
   destination?: string | null;
   ownerUserId?: string | null;
   orderId?: string | null;
+  batchId?: string | null;
   state?: CardState;
 };
 
@@ -39,6 +40,7 @@ export async function createCards(input: NewCards, outer?: Tx): Promise<CardRow[
       state,
       ownerUserId: input.ownerUserId ?? null,
       orderId: input.orderId ?? null,
+      batchId: input.batchId ?? null,
       destination: input.destination ?? null,
       activatedAt: state === "active" ? at : null,
       createdBy: input.byUserId,

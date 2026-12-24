@@ -224,6 +224,35 @@ export type CardType = (typeof CARD_TYPES)[number];
 export const CARD_STATES = ["new", "with_client", "active"] as const;
 export type CardState = (typeof CARD_STATES)[number];
 
+/** One run of the card generator (guide page 24): the design and QR style used, for the print PDF. */
+export type BatchDesign = {
+  /** Card design template id (see lib/cards/templates.ts). */
+  template: string;
+  qr: { shape: "square" | "rounded" | "dots"; color: string; logo: "none" | "tapfx" | "custom" };
+  /** Magic (custom) cards: what is printed on the generated design. */
+  magic?: { name: string; colour1: string; colour2: string };
+};
+
+export const cardBatches = pgTable(
+  "card_batches",
+  {
+    id: text("id").primaryKey(),
+    number: integer("number").notNull().generatedAlwaysAsIdentity({ startWith: 1 }),
+    type: text("type", { enum: CARD_TYPES }).notNull(),
+    count: integer("count").notNull(),
+    firstSerial: text("first_serial").notNull(),
+    lastSerial: text("last_serial").notNull(),
+    design: jsonb("design").$type<BatchDesign>().notNull(),
+    /** A customer logo (data: URI) for the QR centre or the Magic design. Stored once per batch, not per card. */
+    logo: text("logo"),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: ms("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex("card_batches_number_idx").on(t.number), index("card_batches_created_idx").on(t.createdAt), index("card_batches_order_idx").on(t.orderId)],
+);
+export type BatchRow = typeof cardBatches.$inferSelect;
+
 export const cards = pgTable(
   "cards",
   {
@@ -239,6 +268,7 @@ export const cards = pgTable(
     ownerUserId: text("owner_user_id").references(() => users.id, { onDelete: "set null" }),
     clientUserId: text("client_user_id").references(() => users.id, { onDelete: "set null" }),
     orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    batchId: text("batch_id").references(() => cardBatches.id, { onDelete: "set null" }),
     /** Where a tap or scan goes while the card is active. */
     destination: text("destination"),
     /** Set when the admin stops the card; it then shows "This card is not active". */
@@ -256,6 +286,7 @@ export const cards = pgTable(
     index("cards_owner_idx").on(t.ownerUserId, t.createdAt),
     index("cards_client_idx").on(t.clientUserId, t.createdAt),
     index("cards_order_idx").on(t.orderId),
+    index("cards_batch_idx").on(t.batchId, t.number),
   ],
 );
 export type CardRow = typeof cards.$inferSelect;

@@ -1,0 +1,153 @@
+/** Server only: builds print PDFs with pdf-lib and sharp. */
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import sharp from "sharp";
+import type { BatchDesign } from "@/db/schema";
+import { renderSvg } from "@/lib/qr/render";
+import { decodePixels } from "@/lib/qr/scan";
+import { artworkDataUri, dataUriBytes, printArtwork } from "./assets";
+import { cardLayout, type CardContent, type CardLayout } from "./layout";
+import { layoutToSvg } from "./preview";
+import { qrStyleFor } from "./qr-style";
+import { BLEED_MM } from "./templates";
+import type { CardTemplate } from "./templates";
+
+const PT = 72 / 25.4; // points per mm
+const color = (hex: string) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
+
+function roundRectPath(x: number, y: number, w: number, h: number, r: number): string {
+  r = Math.min(r, w / 2, h / 2);
+  if (r <= 0) return `M${x} ${y}h${w}v${h}h${-w}Z`;
+  return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+}
+
+/** Standard PDF fonts only cover Latin text; anything else is replaced rather than breaking the file. */
+function safeText(font: PDFFont, s: string): string {
+  try {
+    font.encodeText(s);
+    return s;
+  } catch {
+    return [...s].map((ch) => { try { font.encodeText(ch); return ch; } catch { return "?"; } }).join("");
+  }
+}
+
+/**
+ * Scan check for print (guide page 24: "test that every QR scans"): renders the same code at phone-camera
+ * resolution and decodes it with ZXing. Returns false if it does not read back exactly.
+ */
+export async function qrScans(link: string, design: BatchDesign["qr"], logo: string | null): Promise<boolean> {
+  const svg = renderSvg(link, { ...qrStyleFor(design, logo), margin: 4 });
+  const { data, info } = await sharp(Buffer.from(svg), { density: 72 * 6 }).flatten({ background: "#ffffff" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return decodePixels(new Uint8Array(data.buffer, data.byteOffset, data.length), info.width, info.height) === link;
+}
+
+/**
+ * The same check on the whole printed card: the card is rasterised at 10 px per mm (about 250 dpi) and only the
+ * area around the QR is read, as a phone would. Catches artwork or frames that crowd the code.
+ */
+export async function cardScans(l: CardLayout, link: string): Promise<boolean> {
+  const hrefs = new Map<string, string>();
+  for (const it of l.items) if (it.t === "art") hrefs.set(it.src, await artworkDataUri(it.src));
+  const svg = layoutToSvg(l, { showTrim: false, artHref: (src) => hrefs.get(src) ?? src });
+  const PX = 10;
+  const b = l.qrBox;
+  const m = 2;
+  const left = Math.max(0, Math.floor((b.x - m) * PX));
+  const top = Math.max(0, Math.floor((b.y - m) * PX));
+  const img = sharp(Buffer.from(svg), { density: 72 * PX }).flatten({ background: "#ffffff" });
+  const { width = 0, height = 0 } = await img.clone().metadata();
+  const region = { left, top, width: Math.min(width - left, Math.ceil((b.w + 2 * m) * PX)), height: Math.min(height - top, Math.ceil((b.h + 2 * m) * PX)) };
+  const { data, info } = await img.extract(region).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return decodePixels(new Uint8Array(data.buffer, data.byteOffset, data.length), info.width, info.height) === link;
+}
+
+type Images = Map<string, PDFImage>;
+
+async function drawCard(doc: PDFDocument, l: CardLayout, fonts: { bold: PDFFont; regular: PDFFont }, images: Images) {
+  const page: PDFPage = doc.addPage([l.w * PT, l.h * PT]);
+  const H = l.h;
+  // Printers cut on the TrimBox; artwork runs on to the BleedBox (3 mm each side).
+  page.setBleedBox(0, 0, l.w * PT, l.h * PT);
+  page.setTrimBox(l.trim.x * PT, l.trim.y * PT, l.trim.w * PT, l.trim.h * PT);
+
+  const img = async (key: string, load: () => Promise<PDFImage>) => {
+    let i = images.get(key);
+    if (!i) images.set(key, (i = await load()));
+    return i;
+  };
+  const contain = (iw: number, ih: number, x: number, y: number, w: number, h: number) => {
+    const s = Math.min(w / iw, h / ih);
+    return { x: x + (w - iw * s) / 2, y: y + (h - ih * s) / 2, w: iw * s, h: ih * s };
+  };
+
+  for (const it of l.items) {
+    if (it.t === "art") {
+      const art = await printArtwork(it.src, it.crop, BLEED_MM, it.w);
+      const image = await img(`art:${it.src}`, () => doc.embedJpg(art.bytes));
+      // Pixels per mm, across and down; the extended edges land exactly on the bleed.
+      const kx = art.width / it.w;
+      const ky = art.height / it.h;
+      const x = it.x - art.ext / kx;
+      const y = it.y - art.ext / ky;
+      const w = (art.width + 2 * art.ext) / kx;
+      const h = (art.height + 2 * art.ext) / ky;
+      page.drawImage(image, { x: x * PT, y: (H - y - h) * PT, width: w * PT, height: h * PT });
+    } else if (it.t === "rect") {
+      page.drawSvgPath(roundRectPath(0, 0, it.w * PT, it.h * PT, it.r * PT), { x: it.x * PT, y: (H - it.y) * PT, color: color(it.fill) });
+    } else if (it.t === "logo") {
+      const image = await img(it.href, () => doc.embedPng(dataUriBytes(it.href)));
+      const r = contain(image.width, image.height, it.x, it.y, it.w, it.h);
+      page.drawImage(image, { x: r.x * PT, y: (H - r.y - r.h) * PT, width: r.w * PT, height: r.h * PT });
+    } else if (it.t === "text") {
+      const font = it.bold ? fonts.bold : fonts.regular;
+      const text = safeText(font, it.text);
+      const size = it.size * PT;
+      page.drawText(text, { x: it.x * PT - font.widthOfTextAtSize(text, size) / 2, y: (H - it.y) * PT, size, font, color: color(it.fill) });
+    } else {
+      // The QR, as vectors: sharp at any print size.
+      const q = it.parts;
+      const scale = (it.size * PT) / q.total;
+      const at = { x: it.x * PT, y: (H - it.y) * PT, scale };
+      page.drawSvgPath(`M0 0h${q.total}v${q.total}h-${q.total}Z`, { ...at, color: color(q.bg) });
+      if (q.dots) page.drawSvgPath(q.dots, { ...at, color: color(q.fg) });
+      for (const fr of q.frames) {
+        page.drawSvgPath(fr.outer, { ...at, color: color(q.eyeColor) });
+        page.drawSvgPath(fr.inner, { ...at, color: color(q.bg) });
+      }
+      page.drawSvgPath(q.balls, { ...at, color: color(q.eyeColor) });
+      if (q.logo) {
+        const lg = q.logo;
+        page.drawSvgPath(roundRectPath(lg.x - 0.6, lg.y - 0.6, lg.side + 1.2, lg.side + 1.2, 1), { ...at, color: color(q.bg) });
+        const image = await img(lg.href, () => doc.embedPng(dataUriBytes(lg.href)));
+        const r = contain(image.width, image.height, lg.x, lg.y, lg.side, lg.side);
+        page.drawImage(image, { x: at.x + r.x * scale, y: at.y - (r.y + r.h) * scale, width: r.w * scale, height: r.h * scale });
+      }
+    }
+  }
+}
+
+export type PrintCard = { serial: string; link: string };
+
+/**
+ * One print-ready PDF for a batch: one page per card at finished size plus 3 mm bleed, the QR in vectors and the
+ * serial number under it. Every QR is decoded before the file is made; a failure stops the download.
+ */
+export async function buildPrintPdf(
+  tpl: CardTemplate,
+  cards: PrintCard[],
+  content: Omit<CardContent, "link" | "serial">,
+  title: string,
+): Promise<{ ok: true; pdf: Uint8Array } | { ok: false; serial: string }> {
+  const qrLogo = content.design.qr.logo === "tapfx" ? content.tapfxLogo : content.design.qr.logo === "custom" ? content.logo : null;
+  for (const c of cards) if (!(await qrScans(c.link, content.design.qr, qrLogo))) return { ok: false, serial: c.serial };
+  // And the first card as printed, artwork and all (the design is the same on every card).
+  if (cards[0] && !(await cardScans(cardLayout(tpl, { ...content, ...cards[0] }), cards[0].link))) return { ok: false, serial: cards[0].serial };
+
+  const doc = await PDFDocument.create();
+  doc.setTitle(title);
+  doc.setCreator("TapFX card generator");
+  doc.setProducer("TapFX");
+  const fonts = { bold: await doc.embedFont(StandardFonts.HelveticaBold), regular: await doc.embedFont(StandardFonts.Helvetica) };
+  const images: Images = new Map();
+  for (const c of cards) await drawCard(doc, cardLayout(tpl, { ...content, link: c.link, serial: c.serial }), fonts, images);
+  return { ok: true, pdf: await doc.save() };
+}
