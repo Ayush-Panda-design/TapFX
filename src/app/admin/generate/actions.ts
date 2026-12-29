@@ -93,7 +93,7 @@ export async function generateCards(_prev: GenerateState, formData: FormData): P
   // QR design check (guide page 24) on a sample card before any serial number is used.
   const sampleLink = cardLink({ type: v.type, shortCode: newShortCode(8) });
   const sample = cardLayout(tpl, { link: sampleLink, serial: formatSerial(v.type, 1), design, logo, tapfxLogo: await tapfxLogoDataUri() });
-  if (!(await cardScans(sample, sampleLink))) return fail("This QR design did not scan in the check on the card. Choose Square, a darker colour or no centre logo.");
+  if (!(await cardScans(sample, sampleLink))) return fail("This QR design did not scan in the check on the card. Try a darker colour, no centre logo or another QR shape.");
 
   const batchId = newId();
   const result = await db.transaction(async (tx) => {

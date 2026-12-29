@@ -81,6 +81,38 @@ describe("printed card scan check", () => {
   }, 120_000);
 });
 
+describe("scan check false alarms", () => {
+  // Good codes that ZXing misses when the picture is perfectly level; one of them used to block a whole batch.
+  const MISSED = ["https://tap-fx.vercel.app/c/PI4Q4UhK", "https://tap-fx.vercel.app/c/TYYmTNyI", "https://tap-fx.vercel.app/c/j8Xpm495", "https://tapfx.in/c/UjV0PPyJ", "https://tapfx.in/c/fcfZthxQ"];
+
+  it("passes good square codes", async () => {
+    const { qrScans, cardScans } = await import("./pdf");
+    const { cardLayout } = await import("./layout");
+    const { templateById } = await import("./templates");
+    for (const link of MISSED) expect(await qrScans(link, { shape: "square", color: "#000000", logo: "none" }, null), link).toBe(true);
+    const link = "https://tap-fx.vercel.app/c/n45Au0rG";
+    const l = cardLayout(templateById("edition-night-guardian")!, { link, serial: "TFX-M-000004", design: design("edition-night-guardian"), logo: null, tapfxLogo: null });
+    expect(await cardScans(l, link)).toBe(true);
+  }, 60_000);
+
+  it("still refuses a code that is covered, too pale or a different link", async () => {
+    const { cardScans } = await import("./pdf");
+    const { cardLayout } = await import("./layout");
+    const { CARD_TEMPLATES } = await import("./templates");
+    const link = "https://tapfx.in/c/Ab12Cd34";
+    for (const t of CARD_TEMPLATES) {
+      const make = (color = "#000000") => cardLayout(t, { link, serial: "TFX-M-000101", design: design(t.id, { color }), logo: null, tapfxLogo: null });
+      const covered = make();
+      const qr = covered.items.find((i) => i.t === "qr");
+      if (qr?.t !== "qr") throw new Error("missing QR");
+      covered.items.push({ t: "rect", x: qr.x + qr.size * 0.25, y: qr.y + qr.size * 0.25, w: qr.size * 0.5, h: qr.size * 0.5, r: 0, fill: "#ffffff" });
+      expect(await cardScans(covered, link), `${t.id} covered`).toBe(false);
+      expect(await cardScans(make("#fafafa"), link), `${t.id} pale`).toBe(false);
+      expect(await cardScans(make(), "https://tapfx.in/c/Ab12Cd35"), `${t.id} other link`).toBe(false);
+    }
+  }, 120_000);
+});
+
 describe("print PDF", () => {
   it("one page per card at card size plus bleed, with trim and bleed boxes", async () => {
     const { PDFDocument } = await import("pdf-lib");

@@ -22,7 +22,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/admin/generate/[id]
     { design: batch.design, logo: batch.logo, tapfxLogo: await tapfxLogoDataUri() },
     `TapFX cards ${batch.firstSerial} to ${batch.lastSerial}`,
   );
-  if (!r.ok) return new Response(`The QR of ${r.serial} did not scan in the check, so no PDF was made. Choose a simpler QR design or a darker colour and generate again.`, { status: 422, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  if (!r.ok) return new Response(`The QR of ${r.serial} did not scan in the check, so no PDF was made. Generate the cards again with a darker colour, no centre logo or another QR shape.`, { status: 422, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const name = batch.count > 1 ? `${batch.firstSerial}-to-${batch.lastSerial.slice(-6)}.pdf` : `${batch.firstSerial}.pdf`;
   return new Response(Buffer.from(r.pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "private, no-store" },
