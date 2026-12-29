@@ -1,6 +1,6 @@
 /** Server only: builds print PDFs with pdf-lib and sharp. */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import type { BatchDesign } from "@/db/schema";
 import { renderSvg } from "@/lib/qr/render";
 import { decodePixels } from "@/lib/qr/scan";
@@ -30,14 +30,37 @@ function safeText(font: PDFFont, s: string): string {
   }
 }
 
+/** How the code is held to the camera, straight first: size (1 = the usual one) and tilt in degrees. */
+const VIEWS = [
+  { size: 1, tilt: 0 },
+  { size: 1, tilt: 15 },
+  { size: 1, tilt: 30 },
+  { size: 1.5, tilt: 15 },
+] as const;
+
+/**
+ * True when the drawing reads back exactly in one of the views. One straight attempt is not enough: ZXing misses about
+ * 1 in 25 good square codes when the picture is perfectly level, and reads them once tilted, as a hand-held phone
+ * always is. A code that reads in no view is really bad.
+ */
+async function readsInSomeView(link: string, draw: (size: number) => Promise<Sharp>): Promise<boolean> {
+  for (const { size, tilt } of VIEWS) {
+    let img = await draw(size);
+    // A separate step, because sharp rotates before it crops.
+    if (tilt) img = sharp(await img.png().toBuffer()).rotate(tilt, { background: "#ffffff" });
+    const { data, info } = await img.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    if (decodePixels(new Uint8Array(data.buffer, data.byteOffset, data.length), info.width, info.height) === link) return true;
+  }
+  return false;
+}
+
 /**
  * Scan check for print (guide page 24: "test that every QR scans"): renders the same code at phone-camera
  * resolution and decodes it with ZXing. Returns false if it does not read back exactly.
  */
 export async function qrScans(link: string, design: BatchDesign["qr"], logo: string | null): Promise<boolean> {
-  const svg = renderSvg(link, { ...qrStyleFor(design, logo), margin: 4 });
-  const { data, info } = await sharp(Buffer.from(svg), { density: 72 * 6 }).flatten({ background: "#ffffff" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return decodePixels(new Uint8Array(data.buffer, data.byteOffset, data.length), info.width, info.height) === link;
+  const svg = Buffer.from(renderSvg(link, { ...qrStyleFor(design, logo), margin: 4 }));
+  return readsInSomeView(link, async (size) => sharp(svg, { density: 72 * 6 * size }).flatten({ background: "#ffffff" }));
 }
 
 /**
@@ -47,17 +70,17 @@ export async function qrScans(link: string, design: BatchDesign["qr"], logo: str
 export async function cardScans(l: CardLayout, link: string): Promise<boolean> {
   const hrefs = new Map<string, string>();
   for (const it of l.items) if (it.t === "art") hrefs.set(it.src, await artworkDataUri(it.src));
-  const svg = layoutToSvg(l, { showTrim: false, artHref: (src) => hrefs.get(src) ?? src });
-  const PX = 10;
+  const svg = Buffer.from(layoutToSvg(l, { showTrim: false, artHref: (src) => hrefs.get(src) ?? src }));
   const b = l.qrBox;
   const m = 2;
-  const left = Math.max(0, Math.floor((b.x - m) * PX));
-  const top = Math.max(0, Math.floor((b.y - m) * PX));
-  const img = sharp(Buffer.from(svg), { density: 72 * PX }).flatten({ background: "#ffffff" });
-  const { width = 0, height = 0 } = await img.clone().metadata();
-  const region = { left, top, width: Math.min(width - left, Math.ceil((b.w + 2 * m) * PX)), height: Math.min(height - top, Math.ceil((b.h + 2 * m) * PX)) };
-  const { data, info } = await img.extract(region).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return decodePixels(new Uint8Array(data.buffer, data.byteOffset, data.length), info.width, info.height) === link;
+  return readsInSomeView(link, async (size) => {
+    const px = 10 * size;
+    const left = Math.max(0, Math.floor((b.x - m) * px));
+    const top = Math.max(0, Math.floor((b.y - m) * px));
+    const img = sharp(svg, { density: 72 * px }).flatten({ background: "#ffffff" });
+    const { width = 0, height = 0 } = await img.clone().metadata();
+    return img.extract({ left, top, width: Math.min(width - left, Math.ceil((b.w + 2 * m) * px)), height: Math.min(height - top, Math.ceil((b.h + 2 * m) * px)) });
+  });
 }
 
 type Images = Map<string, PDFImage>;
