@@ -6,6 +6,8 @@ import { savePageAction } from "@/components/link-page/actions";
 import { SmartMenu } from "@/components/link-page/smart-menu";
 import { Alert, Button, Card, Input, Select } from "@/components/ui";
 import { menuCategories, PAGE_LIMITS as L, pageImageUrl, type MenuItem, type PageDoc } from "@/lib/pages/doc";
+import { MENU_THEME, MENU_THEMES, MENU_VIEWS, VIEW_LABEL, type MenuTheme, type MenuView } from "@/lib/pages/menu";
+import { DishDetails } from "./dish-details";
 import { menuDescribeAction, menuPairsAction, menuReadAction, menuTranslateAction } from "./actions";
 
 export type MenuAiFlags = { read: boolean; describe: boolean; translate: boolean; pairs: boolean };
@@ -23,23 +25,38 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
   const menu = props.draft.menu ?? { pages: [], off: false };
   const [items, setItems] = useState<MenuItem[]>(menu.items ?? []);
   const [smart, setSmart] = useState(menu.smart ?? false);
+  const [view, setView] = useState<MenuView>(menu.view ?? "text");
+  const [theme, setTheme] = useState<MenuTheme | null>(menu.theme ?? null);
+  const [open, setOpen] = useState<string | null>(null);
   const [catsHi, setCatsHi] = useState(menu.categoriesHi ?? []);
   const [version, setVersion] = useState(props.version);
   const [filter, setFilter] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  /** Why saving did not work, shown beside the button. */
+  const [saveError, setSaveError] = useState("");
   const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState(false);
   const categories = useMemo(() => menuCategories(items), [items]);
   const shown = filter ? items.filter((x) => x.category === filter) : items;
   const named = items.filter((x) => x.name.trim());
+  const look = theme ? MENU_THEME[theme] : null;
+  const back = look?.colours ?? props.draft.colours;
 
   const change = (next: MenuItem[]) => {
     setItems(next);
     setSaved(false);
+    setSaveError("");
   };
   const patch = (id: string, p: Partial<MenuItem>) => change(items.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const remove = (id: string) => change(items.filter((x) => x.id !== id).map((x) => (x.pair === id ? { ...x, pair: null } : x)));
+
+  /** Swaps a dish with the one before or after it in its own category, which is the order guests see. */
+  const move = (x: MenuItem, by: 1 | -1) => {
+    const same = items.filter((y) => y.category === x.category);
+    const other = same[same.indexOf(x) + by];
+    if (other) change(items.map((y) => (y === x ? other : y === other ? x : y)));
+  };
 
   async function run<T>(label: string, call: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>, apply: (data: T) => string) {
     setBusy(label);
@@ -104,20 +121,28 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
     );
 
   async function save() {
-    setError("");
+    setSaveError("");
     setNotice("");
     const empty = items.findIndex((x) => !x.name.trim());
-    if (empty >= 0) return setError(`Item ${empty + 1} has no name. Add one or delete the item.`);
-    if (smart && !items.length) return setError("Add at least one item, or show guests your photos.");
+    if (empty >= 0) return setSaveError(`Item ${empty + 1} has no name. Add one or delete the item.`);
+    if (smart && !items.length) return setSaveError("Add at least one item, or show guests your photos.");
+    // Rows left empty are dropped; a named size or extra needs its price.
+    const tidy = (l: MenuItem["sizes"]) => l?.filter((c) => c.name.trim() || c.price);
+    const clean = items.map((x) => ({ ...x, ...(x.sizes ? { sizes: tidy(x.sizes) } : {}), ...(x.addons ? { addons: tidy(x.addons) } : {}) }));
+    const half = clean.find((x) => [...(x.sizes ?? []), ...(x.addons ?? [])].some((c) => !c.name.trim()) || x.sizes?.some((c) => !c.price));
+    if (half) {
+      setOpen(half.id);
+      return setSaveError(`${half.name}: give every size and extra a name, and every size a price.`);
+    }
     setBusy("save");
     const used = new Set(categories);
-    const doc: PageDoc = { ...props.draft, menu: { ...menu, smart, items, categoriesHi: catsHi.filter((c) => used.has(c.name) && c.hi.trim()) } };
+    const doc: PageDoc = { ...props.draft, menu: { ...menu, smart, view, theme: theme ?? undefined, items: clean, categoriesHi: catsHi.filter((c) => used.has(c.name) && c.hi.trim()) } };
     const r = await savePageAction({ cardId: props.card.id, doc, publish: true, version }).catch(() => null);
     setBusy("");
     if (r?.ok) {
       setVersion(r.version);
       setSaved(true);
-    } else setError(r?.error ?? "Could not save. Please try again.");
+    } else setSaveError(r?.error ?? "Could not save. Please try again.");
   }
 
   const aiButton = (label: string, key: string, on: boolean, onClick: () => void, title: string) => (
@@ -203,7 +228,7 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Select aria-label="Veg or non-veg" className="w-auto" value={x.veg ?? ""} onChange={(e) => patch(x.id, { veg: (e.target.value || null) as MenuItem["veg"] })}>
+                  <Select aria-label="Veg or non-veg" className="w-auto!" value={x.veg ?? ""} onChange={(e) => patch(x.id, { veg: (e.target.value || null) as MenuItem["veg"] })}>
                     <option value="">No mark</option>
                     <option value="veg">Veg</option>
                     <option value="nonveg">Non-veg</option>
@@ -211,7 +236,7 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
                   <Button type="button" variant={x.available ? "secondary" : "danger"} className="h-10" aria-pressed={!x.available} onClick={() => patch(x.id, { available: !x.available })}>
                     {x.available ? "Available" : "Sold out"}
                   </Button>
-                  <Select aria-label="Goes well with" className="w-auto max-w-56" value={x.pair ?? ""} onChange={(e) => patch(x.id, { pair: e.target.value || null })}>
+                  <Select aria-label="Goes well with" className="w-auto! max-w-56" value={x.pair ?? ""} onChange={(e) => patch(x.id, { pair: e.target.value || null })}>
                     <option value="">Goes well with: nothing</option>
                     {named
                       .filter((y) => y.id !== x.id)
@@ -221,10 +246,22 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
                         </option>
                       ))}
                   </Select>
-                  <Button type="button" variant="ghost" className="ml-auto h-10 text-danger" onClick={() => remove(x.id)}>
-                    Delete
+                  <Button type="button" variant="secondary" className="h-10" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
+                    {open === x.id ? "Hide details" : "Photo and details"}
                   </Button>
+                  <span className="ml-auto flex">
+                    <Button type="button" variant="ghost" className="px-3!" aria-label={`Move ${x.name || "item"} up`} onClick={() => move(x, -1)}>
+                      ↑
+                    </Button>
+                    <Button type="button" variant="ghost" className="px-3!" aria-label={`Move ${x.name || "item"} down`} onClick={() => move(x, 1)}>
+                      ↓
+                    </Button>
+                    <Button type="button" variant="ghost" className="text-danger" onClick={() => remove(x.id)}>
+                      Delete
+                    </Button>
+                  </span>
                 </div>
+                {open === x.id && <DishDetails cardId={props.card.id} item={x} patch={(p) => patch(x.id, p)} />}
               </li>
             ))}
           </ul>
@@ -234,7 +271,40 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
         </Card>
 
         <Card className="space-y-3 p-5">
-          <h2 className="text-lg">3. Publish</h2>
+          <h2 className="text-lg">3. Choose the look</h2>
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-2 text-sm font-medium">Colours</legend>
+            {[null, ...MENU_THEMES].map((t) => {
+              const c = t ? MENU_THEME[t].colours : props.draft.colours;
+              return (
+                <button
+                  key={t ?? "own"}
+                  type="button"
+                  aria-pressed={theme === t}
+                  onClick={() => (setTheme(t), setSaved(false))}
+                  className={`w-32 cursor-pointer rounded-xl border-2 p-1.5 text-left text-xs ${theme === t ? "border-primary" : "border-border"}`}
+                >
+                  <span className="grid h-10 place-items-center rounded-lg text-sm font-bold" style={{ background: c.bg, color: c.text }}>
+                    Menu
+                  </span>
+                  <span className="mt-1 block font-medium">{t ? MENU_THEME[t].name : "My page colours"}</span>
+                  <span className="block text-muted-foreground">{t ? MENU_THEME[t].best : "From your page"}</span>
+                </button>
+              );
+            })}
+          </fieldset>
+          <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-2 text-sm font-medium">Layout</legend>
+            {MENU_VIEWS.map((v) => (
+              <Button key={v} type="button" variant={view === v ? "primary" : "secondary"} aria-pressed={view === v} onClick={() => (setView(v), setSaved(false))}>
+                {VIEW_LABEL[v]}
+              </Button>
+            ))}
+          </fieldset>
+        </Card>
+
+        <Card className="space-y-3 p-5">
+          <h2 className="text-lg">4. Publish</h2>
           <fieldset className="flex flex-wrap gap-2">
             <legend className="mb-2 text-sm font-medium">Guests see</legend>
             <Button type="button" variant={smart ? "secondary" : "primary"} aria-pressed={!smart} onClick={() => (setSmart(false), setSaved(false))}>
@@ -244,6 +314,7 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
               Item list
             </Button>
           </fieldset>
+          {saveError && <Alert>{saveError}</Alert>}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" onClick={save} disabled={!!busy}>
               {busy === "save" ? "Saving…" : "Save and publish"}
@@ -259,10 +330,10 @@ export function SmartMenuEditor(props: { card: { id: string; serial: string }; d
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
         <p className="mb-2 text-sm font-medium text-muted-foreground">Guest view</p>
-        <div className="max-h-[70vh] overflow-y-auto rounded-3xl border-8 border-foreground/80 px-4 pb-6" style={{ background: props.draft.colours.bg, color: props.draft.colours.text }}>
+        <div className="max-h-[70vh] overflow-y-auto rounded-3xl border-8 border-foreground/80 px-4 pb-6" style={smart ? { background: back.bg, color: back.text } : { background: props.draft.colours.bg, color: props.draft.colours.text }}>
           <p className="pt-4 text-center text-lg font-bold">{props.draft.name || "Your menu"}</p>
           {smart && items.length ? (
-            <SmartMenu items={items.filter((x) => x.name.trim())} categoriesHi={catsHi} preview />
+            <SmartMenu items={items.filter((x) => x.name.trim())} categoriesHi={catsHi} view={view} accent={look?.accent} preview />
           ) : (
             <p className="mt-6 text-center text-sm opacity-70">{smart ? "Your items appear here." : "Guests see your menu photos."}</p>
           )}

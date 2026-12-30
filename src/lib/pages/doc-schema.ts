@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { hexColor } from "@/lib/qr/style";
 import { BUTTON_FILLS, BUTTON_SHAPES, LOGO_SHAPES, PAGE_FONTS, PAGE_LAYOUTS, PAGE_LIMITS as L, PAGE_THEMES, type PageDoc } from "./doc";
+import { ALLERGENS, DISH_BADGES, MENU_THEMES, MENU_VIEWS, SPICE_LEVELS } from "./menu";
 
 /**
  * The shape of a page sent by the editor. Links may still be unfinished in a draft; publishing checks each of them
@@ -11,16 +12,26 @@ const hex = hexColor.transform((c) => c.toLowerCase());
 const line = (max: number) => z.string().max(max).transform((s) => s.replace(/\s+/g, " ").trim());
 
 const itemId = z.string().regex(/^[A-Za-z0-9-]{6,40}$/);
+const price = z.number().int().min(0).max(L.price);
+const choices = (max: number, least: number) => z.array(z.object({ name: line(L.choice).pipe(z.string().min(1, "Every size and extra needs a name")), price: price.min(least) })).max(max);
 const menuItem = z.object({
   id: itemId,
   name: line(L.itemName).pipe(z.string().min(1, "Every item needs a name")),
   category: line(L.category).transform((s) => s || "Menu"),
-  price: z.number().int().min(0).max(L.price).nullable(),
+  price: price.nullable(),
   veg: z.enum(["veg", "nonveg"]).nullable(),
   available: z.boolean(),
   description: line(L.itemDescription),
   pair: itemId.nullable(),
   hi: z.object({ name: line(L.itemName), description: line(L.itemDescription) }).optional(),
+  image: imageId.optional(),
+  ingredients: line(L.ingredients).optional(),
+  allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length).optional(),
+  spice: z.enum(SPICE_LEVELS).optional(),
+  badges: z.array(z.enum(DISH_BADGES)).max(DISH_BADGES.length).optional(),
+  // A size is what the guest pays, so it needs a price; an extra may be free.
+  sizes: choices(L.sizes, 1).optional(),
+  addons: choices(L.addons, 0).optional(),
 });
 
 export const pageDocSchema: z.ZodType<PageDoc, unknown> = z
@@ -59,6 +70,8 @@ export const pageDocSchema: z.ZodType<PageDoc, unknown> = z
         smart: z.boolean().optional(),
         items: z.array(menuItem).max(L.menuItems).optional(),
         categoriesHi: z.array(z.object({ name: line(L.category), hi: line(L.category) })).max(L.menuItems).optional(),
+        view: z.enum(MENU_VIEWS).optional(),
+        theme: z.enum(MENU_THEMES).optional(),
       })
       .optional(),
   })

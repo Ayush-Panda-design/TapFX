@@ -12,8 +12,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Print file for a menu or business card order (admin only): as many copies as ordered of the customer's card, in
  * the TapFX design with the details from checkout. Every copy has the same QR and link, so all open the same page.
+ * `?table=1` numbers the tables of a menu card from 1; without it the table box is left white.
  */
-export async function GET(_req: Request, ctx: RouteContext<"/admin/orders/[id]/pdf">) {
+export async function GET(req: Request, ctx: RouteContext<"/admin/orders/[id]/pdf">) {
   await requireRole("admin");
   const { id } = await ctx.params;
   if (!UUID.test(id)) return new Response("Not found", { status: 404 });
@@ -28,7 +29,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/admin/orders/[id]/p
     tapfxLogo: await tapfxLogoDataUri(),
     wordmark: await tapfxWordmarks(),
   };
-  const copies = Array.from({ length: order.quantity }, () => ({ serial: card.serial, link: cardLink(card) }));
+  const from = card.type === "menu" ? Number(/^\d{1,3}$/.exec(new URL(req.url).searchParams.get("table") ?? "")?.[0] ?? 0) : 0;
+  const copies = Array.from({ length: order.quantity }, (_, i) => ({ serial: card.serial, link: cardLink(card), ...(from ? { table: `Table ${String(from + i).padStart(2, "0")}` } : {}) }));
   const r = await buildPrintPdf(tpl, copies, content, `TapFX order ${order.number}: ${card.serial} x ${order.quantity}`);
   if (!r.ok) return new Response("The QR did not scan in the check, so no PDF was made.", { status: 422 });
   return new Response(Buffer.from(r.pdf), {

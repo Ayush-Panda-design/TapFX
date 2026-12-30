@@ -111,6 +111,9 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-ring: var(--ring);
+  /* The veg and non-veg squares on menus always sit on white, so they never change with the theme. */
+  --color-veg: #15803d;
+  --color-nonveg: #b91c1c;
   --color-chart-sales: var(--chart-sales);
   --color-chart-expenses: var(--chart-expenses);
   --color-electric-blue: var(--electric-blue);

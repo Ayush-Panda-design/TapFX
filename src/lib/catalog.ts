@@ -98,7 +98,7 @@ export const MORE_PRODUCTS: Product[] = [
     price: 599,
     offerPrice: 399,
     priceNote: "printed card; the online menu and its QR are free",
-    image: img("menu-card", "TapFX digital menu card for restaurant tables", 720, 1014),
+    image: img("menu-card-purple", "Purple TapFX Menu Card for restaurant tables, with the restaurant's name, a QR area and the table number", 720, 1142),
     href: "/digital-menu",
     highlights: [
       "Free menu QR and link, ready in minutes",
@@ -227,7 +227,7 @@ export const PLAN_INFO: Record<Plan["kind"], { name: string; cards: string; feat
   menu: {
     name: "Smart menu plan",
     cards: "Digital menu cards",
-    features: ["AI turns your menu photo into items and prices", "Prices, sold out, veg and non-veg from your phone", "Menu in Hindi, item descriptions and \"Goes well with\""],
+    features: ["AI turns your menu photo into items and prices", "Prices, sold out, veg and non-veg from your phone", "Dish photos, ingredients, allergens, sizes and extras", "Six colour themes and four layouts", "Menu in Hindi, item descriptions and \"Goes well with\""],
   },
 };
 

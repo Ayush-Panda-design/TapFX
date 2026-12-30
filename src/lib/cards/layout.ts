@@ -25,6 +25,8 @@ export const SMALL_QR_MM = 12;
 export type CardContent = {
   link: string;
   serial: string;
+  /** Menu cards: what the table box says, e.g. "Table 07". Without it the box is left white to write in. */
+  table?: string;
   design: BatchDesign;
   /** data: URI used for the QR centre ("custom") and the Magic design. */
   logo: string | null;
@@ -45,6 +47,15 @@ export function cardLayout(tpl: CardTemplate, c: CardContent): CardLayout {
   const trim = { x: BLEED_MM, y: BLEED_MM, w: tpl.trim.w, h: tpl.trim.h };
   const items: Item[] = [];
   let box: CardLayout["qrBox"];
+
+  if (tpl.id === "menu-purple") {
+    const d = purpleMenuDesign(items, w, h, trim, c);
+    // Nothing but the code on its white panel, with the full margin of 4 squares (the drawing already has 1).
+    const parts = qrParts(c.link, qrStyleFor(c.design.qr, null));
+    const size = (d.w / (parts.total + 6)) * parts.total;
+    items.push({ t: "qr", x: d.x + (d.w - size) / 2, y: d.y + (d.h - size) / 2, size, parts });
+    return { w, h, trim, items, qrBox: d, qrSize: size };
+  }
 
   if (tpl.image) {
     // The artwork is the finished card: it fills the cut line (centred, cropped if its shape differs) and the
@@ -163,6 +174,48 @@ function menuDesign(items: Item[], w: number, h: number, trim: CardLayout["trim"
   items.push({ t: "rect", x: tx, y: dark + 4.8, w: tw, h: 7, r: 1.2, fill: "#ffffff" });
   items.push({ t: "text", x: cx, y: trim.y + 82.4, size: 1.6, text: BRAND.domain, fill: "#cccccc", bold: false });
   return box;
+}
+
+export const MENU_PURPLE = "#7b11ed";
+
+/** Splits a name at the space nearest its middle; a name without spaces stays whole. */
+function twoLines(name: string): string[] {
+  const spaces = [...name].flatMap((ch, i) => (ch === " " ? [i] : []));
+  if (!spaces.length) return [name];
+  const at = spaces.reduce((a, b) => (Math.abs(b - name.length / 2) < Math.abs(a - name.length / 2) ? b : a));
+  return [name.slice(0, at), name.slice(at + 1)];
+}
+
+/**
+ * The purple Menu Card (client menu plan, section 1): the restaurant's logo and name in a white pill, "Menu Card",
+ * "Order now", the QR on white with the code itself 3 to 4 cm wide, the table number, and "Powered by TapFX".
+ */
+function purpleMenuDesign(items: Item[], w: number, h: number, trim: CardLayout["trim"], c: CardContent): CardLayout["qrBox"] {
+  const cx = w / 2;
+  const name = c.design.details?.name || "Your restaurant";
+  const white = "#ffffff";
+  items.push({ t: "rect", x: 0, y: 0, w, h, r: 0, fill: MENU_PURPLE });
+  const pill = { x: cx - 20, y: trim.y + 4, w: 40, h: 8 };
+  items.push({ t: "rect", ...pill, r: 2, fill: white });
+  if (c.logo) items.push({ t: "logo", href: c.logo, x: pill.x + 1.5, y: pill.y + 1, w: 10, h: 6 });
+  const room = c.logo ? pill.w - 14.5 : pill.w - 4;
+  // A long name goes on two lines rather than getting too small to read.
+  const lines = fitText(name, 3.2, room) < 2.2 ? twoLines(name) : [name];
+  const size = Math.min(...lines.map((l) => fitText(l, lines.length > 1 ? 2.6 : 3.2, room)));
+  lines.forEach((text, i) => {
+    const y = pill.y + pill.h / 2 + size * 0.35 + (i - (lines.length - 1) / 2) * size * 1.2;
+    items.push({ t: "text", x: c.logo ? pill.x + 13 : cx, y, size, text, fill: MENU_PURPLE, bold: true, ...(c.logo ? { align: "start" as const } : {}) });
+  });
+  items.push({ t: "text", x: cx, y: trim.y + 18.6, size: 6.2, text: "Menu Card", fill: white, bold: true });
+  items.push({ t: "text", x: cx, y: trim.y + 22.9, size: 2.8, text: "Order now", fill: white, bold: true });
+  items.push({ t: "text", x: cx, y: trim.y + 26.6, size: 2.8, text: "Tap or scan the QR", fill: white, bold: true });
+  const panel = { x: cx - 20, y: trim.y + 29, w: 40, h: 40 };
+  items.push({ t: "rect", ...panel, r: 2, fill: white });
+  items.push({ t: "rect", x: cx - 11, y: trim.y + 71.2, w: 22, h: 6, r: 1.8, fill: white });
+  if (c.table) items.push({ t: "text", x: cx, y: trim.y + 75.4, size: fitText(c.table, 3.4, 20), text: c.table, fill: MENU_PURPLE, bold: true });
+  items.push({ t: "text", x: cx, y: trim.y + 80, size: 1.8, text: `${BRAND.poweredBy} · ${BRAND.domain}`, fill: white, bold: false });
+  items.push({ t: "text", x: cx, y: trim.y + 82.4, size: 1.5, text: c.serial, fill: white, bold: false });
+  return panel;
 }
 
 /**

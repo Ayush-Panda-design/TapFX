@@ -55,6 +55,8 @@ export default async function SmartMenuPage({ params }: PageProps<"/my-cards/[se
           <ul className="mx-auto max-w-md space-y-1 text-left text-sm">
             <li>✓ AI reads your menu photo into items: name, price, category, veg</li>
             <li>✓ Prices and sold out from your phone, veg and non-veg marks</li>
+            <li>✓ Dish photos, ingredients, allergens, sizes and extras</li>
+            <li>✓ Six colour themes and four layouts, and see which dishes guests open</li>
             <li>✓ Hindi translation, one-line descriptions and &quot;Goes well with&quot;</li>
             <li>✓ Guests get categories, search and a veg filter</li>
           </ul>

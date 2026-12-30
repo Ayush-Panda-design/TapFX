@@ -56,7 +56,7 @@ export default function DigitalMenuPage() {
             ["1. Menu QR", "Upload menu photos; QR, link, download, replace and scan count. Guests see and zoom the menu.", "Free"],
             [
               "2. Smart menu",
-              "AI turns the photo into items with prices, veg or non-veg marks and sold-out switches. Guests browse categories, search and pick a language.",
+              "AI turns the photo into items with prices, veg or non-veg marks and sold-out switches. Add dish photos, ingredients, allergens and sizes, and choose from six colour themes and four layouts. Guests browse categories, search and pick a language.",
               "Subscription",
             ],
             ["3. Table ordering", "A QR per table, with waiter, kitchen and bill screens.", "Paid plan, after launch"],

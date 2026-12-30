@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { History, OrderDetails, Progress, StatusBadge, formatWhen } from "@/components/order-view";
 import { CardStatusBadge } from "@/components/card-view";
-import { Alert, Card, LinkButton } from "@/components/ui";
+import { Alert, Button, Card, Input, LinkButton } from "@/components/ui";
 import { planById } from "@/lib/catalog";
 import { cardLink, opensLabel } from "@/lib/cards/meta";
 import { printDomainWarning } from "@/lib/cards/print-domain";
@@ -97,9 +97,23 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   same link to each NFC chip.
                 </p>
                 {domainWarning && <Alert>{domainWarning}</Alert>}
-                <LinkButton href={`/admin/orders/${order.id}/pdf`} variant="secondary">
-                  Download print PDF
-                </LinkButton>
+                <div className="flex flex-wrap items-end gap-3">
+                  <LinkButton href={`/admin/orders/${order.id}/pdf`} variant="secondary">
+                    Download print PDF
+                  </LinkButton>
+                  {order.product === "menu" && (
+                    <form action={`/admin/orders/${order.id}/pdf`} className="flex items-end gap-2">
+                      <label className="space-y-1">
+                        <span className="block text-xs text-muted-foreground">First table number</span>
+                        <Input name="table" type="number" min={1} max={999} defaultValue={1} required className="w-24!" />
+                      </label>
+                      <Button type="submit" variant="secondary">
+                        Download with table numbers
+                      </Button>
+                    </form>
+                  )}
+                </div>
+                {order.product === "menu" && <p className="text-xs text-muted-foreground">Every copy carries the same QR and opens this menu. The table number is only printed on the card.</p>}
               </div>
             ) : (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-3">

@@ -47,7 +47,7 @@ export async function uploadPageImageAction(formData: FormData): Promise<{ ok: t
   const file = formData.get("file");
   if (!cardId.success || !kind.success || !(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a picture first." };
   if (file.size > MAX_UPLOAD_BYTES) return { ok: false, error: "That picture is too large." };
-  if (!(await rateLimit(`page-image:${user.id}`, 60, HOUR)).ok) return { ok: false, error: "Too many uploads. Please wait an hour." };
+  if (!(await rateLimit(`page-image:${user.id}`, 150, HOUR)).ok) return { ok: false, error: "Too many uploads. Please wait an hour." };
   return addPageImage(user, cardId.data, kind.data, Buffer.from(await file.arrayBuffer()));
 }
 

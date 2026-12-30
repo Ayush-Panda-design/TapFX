@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, ne, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { CardRow, OrderRow } from "@/db/schema";
 import { dataUriBytes } from "@/lib/cards/assets";
@@ -8,6 +8,7 @@ import { assertDestinationAllowed } from "@/lib/safe-url";
 import type { SessionUser } from "@/lib/session";
 import { coloursFromBrand, EMPTY_PAGE, hasLinkPage, PAGE_LIMITS, type PageDoc, type PageLink } from "./doc";
 import { processPageImage, type ImageKind } from "./images";
+import { DISH_TAP } from "./menu";
 import { businessDoc } from "./simple";
 import { BUILT_IN, checkLink, linkHref, recognise, type Platform } from "./platforms";
 
@@ -77,7 +78,7 @@ export async function loadPageForEdit(user: SessionUser, where: SQL) {
 }
 
 const imageIds = (...docs: (PageDoc | null | undefined)[]) =>
-  [...new Set(docs.flatMap((d) => (d ? [d.logo, d.cover, ...d.links.map((l) => l.icon ?? null), ...(d.menu?.pages ?? [])] : [])).filter((x): x is string => !!x))];
+  [...new Set(docs.flatMap((d) => (d ? [d.logo, d.cover, ...d.links.map((l) => l.icon ?? null), ...(d.menu?.pages ?? []), ...(d.menu?.items ?? []).map((x) => x.image ?? null)] : [])).filter((x): x is string => !!x))];
 
 /** The published copy: switched-on, filled-in links only, each one checked. Or the first problem, in words. */
 export function preparePublish(doc: PageDoc, platforms: Platform[]): { ok: true; doc: PageDoc } | { ok: false; error: string; linkId?: string } {
@@ -167,12 +168,15 @@ export async function openPageAgain(cardId: string, user: SessionUser): Promise<
 
 /** Most pictures kept for one card, so nobody can fill the database. */
 const MAX_IMAGES = 60;
+/** A menu also has a photo for each dish. */
+const MAX_MENU_IMAGES = 200;
 
 export async function addPageImage(user: SessionUser, cardId: string, kind: ImageKind, file: Buffer): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const [card] = await db.select({ id: c.id, type: c.type }).from(c).where(and(eq(c.id, cardId), canEditCard(user))).limit(1);
   if (!card || !hasLinkPage(card.type)) return { ok: false, error: "Card not found." };
   const [{ n }] = await db.select({ n: count() }).from(img).where(eq(img.cardId, card.id));
-  if (n >= MAX_IMAGES) return { ok: false, error: "Too many pictures today. Please try again tomorrow." };
+  if (n >= (card.type === "menu" ? MAX_MENU_IMAGES : MAX_IMAGES)) return { ok: false, error: "This card has as many pictures as it can hold. Remove some, save, and try again tomorrow." };
+  if (kind === "dish" && card.type !== "menu") return { ok: false, error: "Dish photos are for menus." };
   const bytes = await processPageImage(file, kind);
   if (!bytes) return { ok: false, error: "That picture could not be read. Use a PNG, JPG or SVG file." };
   const id = newId();
@@ -242,12 +246,23 @@ export async function loadPublicPage(shortCode: string) {
 export async function topLinks(cardId: string, since: number) {
   const t = schema.pageTaps;
   const [rows, [page], platforms] = await Promise.all([
-    db.select({ linkId: t.linkId, platform: sql<string>`max(${t.platform})`, n: count() }).from(t).where(and(eq(t.cardId, cardId), sql`${t.ts} >= ${since}`)).groupBy(t.linkId).orderBy(desc(count())).limit(10),
+    db.select({ linkId: t.linkId, platform: sql<string>`max(${t.platform})`, n: count() }).from(t).where(and(eq(t.cardId, cardId), ne(t.platform, DISH_TAP), sql`${t.ts} >= ${since}`)).groupBy(t.linkId).orderBy(desc(count())).limit(10),
     db.select({ doc: p.published }).from(p).where(eq(p.cardId, cardId)).limit(1),
     loadPlatforms(),
   ]);
   const label = (r: (typeof rows)[number]) => page?.doc?.links.find((l) => l.id === r.linkId)?.label ?? `${platforms.find((x) => x.id === r.platform)?.name ?? "Link"} (removed)`;
   return rows.map((r) => ({ id: r.linkId, label: label(r), n: r.n }));
+}
+
+/** The dishes guests opened most since then, by their names on the menu now. */
+export async function topDishes(cardId: string, since: number) {
+  const t = schema.pageTaps;
+  const [rows, [page]] = await Promise.all([
+    db.select({ id: t.linkId, n: count() }).from(t).where(and(eq(t.cardId, cardId), eq(t.platform, DISH_TAP), sql`${t.ts} >= ${since}`)).groupBy(t.linkId).orderBy(desc(count())).limit(10),
+    db.select({ doc: p.published }).from(p).where(eq(p.cardId, cardId)).limit(1),
+  ]);
+  const names = new Map(page?.doc?.menu?.items?.map((x) => [x.id, x.name]));
+  return rows.map((r) => ({ ...r, label: names.get(r.id) ?? "Removed dish" }));
 }
 
 /** Whether the card has a published page to go back to. */

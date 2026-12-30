@@ -28,7 +28,7 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
   // A free menu or business card (guide pages 14 and 18) is edited with its own simple form.
   const digital = card.type === "menu" || card.type === "business";
   const what = card.type === "menu" ? "menu" : "profile";
-  const [activity, published] = await Promise.all([cardActivity(card.id), multi ? hasPublishedPage(card.id) : false]);
+  const [activity, published] = await Promise.all([cardActivity(card.id, card.type === "menu"), multi ? hasPublishedPage(card.id) : false]);
   const link = cardLink(card);
   // The QR only ever holds our own short link, never user text.
   const svg = renderSvg(link, { ecc: "M" });
@@ -170,6 +170,20 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
               </ul>
             )}
           </Card>
+          {activity.dishes.length > 0 && (
+            <Card className="p-5">
+              <h3 className="text-sm font-semibold">Most opened dishes</h3>
+              <p className="text-xs text-muted-foreground">On your smart menu, last 30 days</p>
+              <ul className="mt-2 divide-y divide-border text-sm">
+                {activity.dishes.map((d) => (
+                  <li key={d.id} className="flex justify-between gap-3 py-1.5">
+                    <span className="truncate">{d.label}</span>
+                    <span className="tabular-nums">{fmt.format(d.n)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {multi && (
             <Card className="p-5">
               <h3 className="text-sm font-semibold">Most tapped links</h3>

@@ -5,6 +5,7 @@ import { BRAND } from "@/lib/brand";
 import { textOn } from "@/lib/cards/qr-style";
 import { pageImageUrl, visibleOrder, type MenuPart, type PageDoc, type PageLink } from "@/lib/pages/doc";
 import { FONT_FAMILY, pageFontVars } from "@/lib/pages/fonts";
+import { MENU_THEME } from "@/lib/pages/menu";
 import { checkLink, linkHref, type Platform } from "@/lib/pages/platforms";
 import { CopyUpi } from "./copy-upi";
 import { PlatformIcon } from "./icons";
@@ -31,7 +32,10 @@ export function PageView({
   /** Show the smart menu's item list instead of the photos (only while the owner's plan is active). */
   smartMenu?: boolean;
 }) {
-  const { colours: c } = doc;
+  const dishes = smartMenu && !doc.menu?.off && doc.menu?.items?.length ? doc.menu : null;
+  // A menu theme colours the whole page, but only while guests see the dishes it was made for.
+  const theme = dishes?.theme ? MENU_THEME[dishes.theme] : null;
+  const c = theme?.colours ?? doc.colours;
   const preview = !code;
   const byId = new Map(platforms.map((p) => [p.id, p]));
   const links = visibleOrder(doc).filter((l) => l.on);
@@ -87,8 +91,8 @@ export function PageView({
         {doc.tagline && <p className="mt-1 text-center text-sm">{doc.tagline}</p>}
         {doc.about && <p className="mt-3 text-center text-sm whitespace-pre-line">{doc.about}</p>}
         {doc.menu &&
-          (smartMenu && !doc.menu.off && doc.menu.items?.length ? (
-            <SmartMenu items={doc.menu.items} categoriesHi={doc.menu.categoriesHi} preview={preview} />
+          (dishes ? (
+            <SmartMenu items={dishes.items!} categoriesHi={dishes.categoriesHi} view={dishes.view} accent={theme?.accent} stickyBg={c.bg2 ? undefined : c.bg} preview={preview} />
           ) : (
             <MenuPages menu={doc.menu} name={doc.name} preview={preview} />
           ))}
