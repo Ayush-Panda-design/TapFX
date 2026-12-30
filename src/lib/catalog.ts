@@ -227,7 +227,7 @@ export const PLAN_INFO: Record<Plan["kind"], { name: string; cards: string; feat
   menu: {
     name: "Smart menu plan",
     cards: "Digital menu cards",
-    features: ["AI turns your menu photo into items and prices", "Prices, sold out, veg and non-veg from your phone", "Menu in Hindi, item descriptions and \"Goes well with\""],
+    features: ["AI turns your menu photo into items and prices", "Prices, sold out, veg and non-veg from your phone", "Dish photos, ingredients, allergens, sizes and extras", "Six colour themes and four layouts", "Menu in Hindi, item descriptions and \"Goes well with\""],
   },
 };
 

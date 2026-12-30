@@ -1,11 +1,11 @@
 /** Server only: uses sharp. */
 import sharp from "sharp";
 
-export const IMAGE_KINDS = ["logo", "cover", "icon", "menu"] as const;
+export const IMAGE_KINDS = ["logo", "cover", "icon", "menu", "dish"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 export const MAX_UPLOAD_BYTES = 900_000;
 /** A menu page keeps enough detail to read the small print when the guest zooms in. */
-const SIZE: Record<ImageKind, { width: number; height: number }> = { logo: { width: 512, height: 512 }, cover: { width: 1200, height: 480 }, icon: { width: 192, height: 192 }, menu: { width: 1600, height: 2400 } };
+const SIZE: Record<ImageKind, { width: number; height: number }> = { logo: { width: 512, height: 512 }, cover: { width: 1200, height: 480 }, icon: { width: 192, height: 192 }, menu: { width: 1600, height: 2400 }, dish: { width: 1200, height: 1200 } };
 
 /**
  * Re-encodes an uploaded picture as WebP at the size the page needs ("Resize large logos", guide page 28). Whatever
@@ -21,9 +21,12 @@ export async function processPageImage(input: Buffer, kind: ImageKind): Promise<
     return await sharp(input, { limitInputPixels: 25_000_000 })
       .rotate()
       .resize({ ...SIZE[kind], fit: kind === "cover" ? "cover" : "inside", withoutEnlargement: kind !== "cover" })
-      .webp({ quality: kind === "cover" || kind === "menu" ? 80 : 90 })
+      .webp({ quality: kind === "logo" || kind === "icon" ? 90 : kind === "dish" ? 78 : 80 })
       .toBuffer();
   } catch {
     return null;
   }
 }
+
+/** A small square of a stored picture, so a long menu opens fast on a phone. */
+export const thumbnail = (bytes: Buffer, size: number) => sharp(bytes).resize({ width: size, height: size, fit: "cover" }).webp({ quality: 74 }).toBuffer();

@@ -33,7 +33,9 @@ describe("card templates", () => {
       expect(qr.size, `${t.id} QR size`).toBeGreaterThanOrEqual(9.5);
       const sw = serial.text.length * 0.6 * serial.size;
       expect(inside(serial.x - sw / 2, serial.y - serial.size, sw, serial.size, SAFE), `${t.id} serial`).toBe(true);
-      expect(serial.y, `${t.id} serial inside white box`).toBeLessThanOrEqual(b.y + b.h);
+      // The purple menu card keeps its white panel for the code alone: the serial is printed under it.
+      if (t.id === "menu-purple") expect(serial.y - serial.size, `${t.id} serial below the code`).toBeGreaterThan(l.qrBox.y + l.qrBox.h);
+      else expect(serial.y, `${t.id} serial inside white box`).toBeLessThanOrEqual(b.y + b.h);
       expect(fitText("x", 3, 10)).toBe(3);
     }
   });
@@ -164,13 +166,45 @@ describe("print PDF", () => {
     const { layoutToSvg } = await import("./preview");
     const { templateById } = await import("./templates");
     const evil = `<img src=x onerror="alert(1)">`;
-    for (const id of ["menu-table", "business-classic"]) {
+    for (const id of ["menu-purple", "menu-table", "business-classic"]) {
       const l = cardLayout(templateById(id)!, { link: "https://tapfx.in/c/Ab12Cd34", serial: "TFX-D-000001", design: { ...design(id), details: { name: evil, title: evil, phone: evil } }, logo: null, tapfxLogo: null });
       const svg = layoutToSvg(l);
       expect(svg, id).not.toContain("<img");
-      expect(l.items.some((i) => i.t === "text" && i.text === evil), id).toBe(true);
+      // The purple card puts a long name on two lines.
+      expect(l.items.flatMap((i) => (i.t === "text" ? [i.text] : [])).join(" "), id).toContain(evil);
     }
   });
+
+  it("prints the purple menu card with the code 3 to 4 cm wide, 4 squares of white and the table number", async () => {
+    const { cardLayout } = await import("./layout");
+    const { templatesFor } = await import("./templates");
+    const tpl = templatesFor("menu")[0];
+    expect(tpl.id).toBe("menu-purple");
+    for (const link of ["https://tapfx.in/c/Ab12Cd34", "https://tap-fx.vercel.app/c/Ab12Cd34"]) {
+      const l = cardLayout(tpl, { link, serial: "TFX-D-000001", table: "Table 07", design: { ...design(tpl.id), details: { name: "Sample Cafe" } }, logo: null, tapfxLogo: null });
+      const qr = l.items.find((i) => i.t === "qr")!;
+      if (qr.t !== "qr") throw new Error("no code");
+      const square = qr.size / qr.parts.total;
+      const code = qr.size - 2 * square;
+      expect(code).toBeGreaterThanOrEqual(30);
+      expect(code).toBeLessThanOrEqual(40);
+      expect((l.qrBox.w - code) / 2 / square).toBeGreaterThanOrEqual(3.99);
+      const texts = l.items.flatMap((i) => (i.t === "text" ? [i.text] : []));
+      expect(texts).toEqual(expect.arrayContaining(["Sample Cafe", "Menu Card", "Order now", "Table 07", "Powered by TapFX · www.tapfx.in"]));
+      // Everything stays 3 mm inside the cut line.
+      for (const i of l.items) if (i.t === "text") expect(i.y).toBeLessThanOrEqual(l.trim.y + l.trim.h - 3);
+    }
+  });
+
+  it("numbers each copy of a menu card", async () => {
+    const { PDFDocument } = await import("pdf-lib");
+    const { buildPrintPdf } = await import("./pdf");
+    const { templateById } = await import("./templates");
+    const copies = [1, 2].map((n) => ({ serial: "TFX-D-000001", link: "https://tapfx.in/c/Ab12Cd34", table: `Table 0${n}` }));
+    const r = await buildPrintPdf(templateById("menu-purple")!, copies, { design: { ...design("menu-purple"), details: { name: "Sample Cafe" } }, logo: null, tapfxLogo: null }, "test");
+    expect(r.ok).toBe(true);
+    if (r.ok) expect((await PDFDocument.load(r.pdf)).getPageCount()).toBe(2);
+  }, 60_000);
 
   it("reads the printed details from checkout and from the card's page", async () => {
     const { detailsFromOrder, detailsFromPage, orderDefaultsFromPage } = await import("./digital-print");

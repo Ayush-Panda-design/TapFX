@@ -37,6 +37,28 @@ export async function fitInside(file: File, w: number, h: number): Promise<Blob>
   }
 }
 
+/** The same photo turned a quarter to the right. */
+export async function rotateQuarter(file: File): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const n = naturalSize(img);
+    // Turning is only for framing a photo: 2400 pixels are plenty, and a phone can hold them in memory.
+    const s = Math.min(1, 2400 / Math.max(n.w, n.h));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(n.h * s);
+    canvas.height = Math.round(n.w * s);
+    const ctx = canvas.getContext("2d")!;
+    ctx.translate(canvas.width, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(img, 0, 0, n.w * s, n.h * s);
+    const blob = await canvasBlob(canvas);
+    return new File([blob], file.name, { type: blob.type });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** The pixels of a picture on this site, small, for finding its main colour. */
 export async function samplePixels(src: string): Promise<Uint8ClampedArray> {
   const img = await loadImage(src);

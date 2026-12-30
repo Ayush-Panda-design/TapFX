@@ -1,5 +1,6 @@
 import type { CardType } from "@/db/schema";
 import { contrastRatio, textOn } from "@/lib/cards/qr-style";
+import type { Allergen, Choice, DishBadge, MenuTheme, MenuView, Spice } from "./menu";
 
 /** A multi-link page (guide pages 27 and 28). No server settings here, so the editor can use all of it. */
 
@@ -60,6 +61,17 @@ export type MenuItem = {
   pair: string | null;
   /** The Hindi version, for guests who choose it. */
   hi?: { name: string; description: string };
+  /** The dish's own photo (page_images id). */
+  image?: string | null;
+  ingredients?: string;
+  /** What the owner ticked. Missing or empty, guests are told to ask staff; never that there are none. */
+  allergens?: Allergen[];
+  spice?: Spice;
+  badges?: DishBadge[];
+  /** Half, Full...: each with its own price, instead of `price`. */
+  sizes?: Choice[];
+  /** Extras, each adding to the price. */
+  addons?: Choice[];
 };
 
 /**
@@ -76,6 +88,9 @@ export type MenuPart = {
   items?: MenuItem[];
   /** Category names in Hindi. */
   categoriesHi?: { name: string; hi: string }[];
+  /** How the item list looks. Missing: "text", in the page's own colours. */
+  view?: MenuView;
+  theme?: MenuTheme;
 };
 
 /** Categories in the order their first item appears. */
@@ -102,7 +117,7 @@ export type PageDoc = {
   menu?: MenuPart;
 };
 
-export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30, menuPages: 12, menuItems: 300, itemName: 80, itemDescription: 140, category: 40, price: 100_000 } as const;
+export const PAGE_LIMITS = { name: 60, tagline: 80, about: 300, label: 40, value: 500, person: 60, links: 30, menuPages: 12, menuItems: 300, itemName: 80, itemDescription: 140, ingredients: 240, choice: 30, sizes: 6, addons: 12, category: 40, price: 100_000 } as const;
 
 export const THEME_COLOURS: Record<"light" | "dark", PageColours> = {
   light: { bg: "#ffffff", bg2: null, text: "#111827", button: "#0047ff", buttonText: "#ffffff" },
@@ -206,3 +221,5 @@ export function visibleOrder(doc: Pick<PageDoc, "links" | "highlight">): PageLin
 }
 
 export const pageImageUrl = (id: string) => `/p/img/${id}`;
+/** The same picture as a small square, for lists of dishes. */
+export const pageThumbUrl = (id: string) => `/p/img/${id}?s=320`;

@@ -40,6 +40,8 @@ export const CARD_TEMPLATES: CardTemplate[] = [
   // Magic cards are custom: this design is drawn from the customer's logo and two colours. A designer can refine it.
   { id: "magic-custom", type: "magic", label: "Custom: logo and colours", image: null, qrBox: [0.25, 0.39, 0.5, 0.42], trim: CR80 },
   // Drawn TapFX designs with the customer's details (guide pages 15 and 19).
+  // The first of a type is what new prints use.
+  { id: "menu-purple", type: "menu", label: "Menu Card: purple, name, QR and table number", image: null, qrBox: [0.13, 0.34, 0.74, 0.47], trim: CR80 },
   { id: "menu-table", type: "menu", label: "Menu card: name, QR, tap area, table box", image: null, qrBox: [0.2, 0.28, 0.6, 0.38], trim: CR80 },
   { id: "business-classic", type: "business", label: "Business card", image: null, qrBox: [0.6, 0.2, 0.3, 0.5], trim: { w: 85.6, h: 54 }, tapfxFront: true },
   { id: "vehicle-sticker", type: "vehicle", label: "Vehicle sticker", image: art("vehicle-sticker", 720, 480), qrBox: [0.6611, 0.2917, 0.225, 0.3458], trim: { w: 105, h: 70 } },

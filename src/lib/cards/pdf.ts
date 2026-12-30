@@ -150,7 +150,7 @@ async function drawCard(doc: PDFDocument, l: CardLayout, fonts: { bold: PDFFont;
   }
 }
 
-export type PrintCard = { serial: string; link: string };
+export type PrintCard = { serial: string; link: string; table?: string };
 
 /**
  * One print-ready PDF for a batch: one page per card at finished size plus 3 mm bleed, the QR in vectors and the
@@ -177,7 +177,7 @@ export async function buildPrintPdf(
   const front = tpl.tapfxFront ? tapfxFrontLayout(tpl, content) : null;
   for (const c of cards) {
     if (front) await drawCard(doc, front, fonts, images);
-    await drawCard(doc, cardLayout(tpl, { ...content, link: c.link, serial: c.serial }), fonts, images);
+    await drawCard(doc, cardLayout(tpl, { ...content, link: c.link, serial: c.serial, table: c.table }), fonts, images);
   }
   return { ok: true, pdf: await doc.save() };
 }

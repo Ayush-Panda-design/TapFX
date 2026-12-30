@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gte, inArray, max, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db, schema } from "@/db";
-import { topLinks } from "@/lib/pages/service";
+import { topDishes, topLinks } from "@/lib/pages/service";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -94,16 +94,17 @@ export async function loadOwnCard(userId: string, serial: string) {
 }
 
 /** Scans and link taps of one card (guide page 26, "Activity"). Call it only for a card this person may see. */
-export async function cardActivity(cardId: string) {
+export async function cardActivity(cardId: string, isMenu = false) {
   await connection();
   const now = Date.now();
   const s = schema.cardScans;
   const people = and(eq(s.cardId, cardId), eq(s.outcome, "opened"), eq(s.isBot, false));
   const since = (ts: number) => sql<number>`count(*) filter (where ${s.ts} >= ${ts})::int`;
-  const [[n], recent, links] = await Promise.all([
+  const [[n], recent, links, dishes] = await Promise.all([
     db.select({ total: count(), today: since(indiaMidnight(now)), week: since(now - 7 * DAY), month: since(now - 30 * DAY) }).from(s).where(people),
     db.select({ id: s.id, ts: s.ts, device: s.device, os: s.os, country: s.country }).from(s).where(people).orderBy(desc(s.ts)).limit(20),
     topLinks(cardId, now - 30 * DAY),
+    isMenu ? topDishes(cardId, now - 30 * DAY) : [],
   ]);
-  return { ...n, recent, links };
+  return { ...n, recent, links, dishes };
 }
