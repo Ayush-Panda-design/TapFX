@@ -98,7 +98,7 @@ export const MORE_PRODUCTS: Product[] = [
     price: 599,
     offerPrice: 399,
     priceNote: "printed card; the online menu and its QR are free",
-    image: img("menu-card", "TapFX digital menu card for restaurant tables", 720, 1014),
+    image: img("menu-card-purple", "Purple TapFX Menu Card for restaurant tables, with the restaurant's name, a QR area and the table number", 720, 1142),
     href: "/digital-menu",
     highlights: [
       "Free menu QR and link, ready in minutes",
