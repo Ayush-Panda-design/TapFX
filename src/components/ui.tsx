@@ -36,16 +36,18 @@ export function LinkButton({
 }
 
 const FIELD =
-  "w-full rounded-xl border border-border bg-card px-3.5 text-sm placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30";
+  "rounded-xl border border-border bg-card px-3.5 text-sm placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30";
+/** Fields fill the line unless a width is given: next to `w-full`, a class such as `w-auto` has no effect. */
+const field = (own: string, className?: string) => cx(FIELD, !/(^|\s)w-/.test(className ?? "") && "w-full", own, className);
 
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...p} className={cx(FIELD, "h-10", className)} />;
+  return <input {...p} className={field("h-10", className)} />;
 }
 export function Textarea({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...p} className={cx(FIELD, "py-2.5 min-h-24", className)} />;
+  return <textarea {...p} className={field("py-2.5 min-h-24", className)} />;
 }
 export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...p} className={cx(FIELD, "h-10", className)} />;
+  return <select {...p} className={field("h-10", className)} />;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {

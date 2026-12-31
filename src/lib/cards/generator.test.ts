@@ -83,6 +83,21 @@ describe("printed card scan check", () => {
   }, 120_000);
 });
 
+describe("scan check on a server without fonts", () => {
+  it("draws no text, and still covers the place of every letter", async () => {
+    const { CARD_TEMPLATES } = await import("./templates");
+    const { cardLayout } = await import("./layout");
+    const { cardCheckSvg } = await import("./pdf");
+    for (const t of CARD_TEMPLATES) {
+      const make = (serial: string) => cardLayout(t, { link: "https://tapfx.in/c/Ab12Cd34", serial, design: design(t.id), logo: null, tapfxLogo: null });
+      const svg = await cardCheckSvg(make("TFX-M-000101"));
+      expect(svg, t.id).not.toContain("<text");
+      const blocks = (s: string) => s.split("<rect").length;
+      expect(blocks(svg) - blocks(await cardCheckSvg(make(""))), `${t.id} serial number`).toBe("TFX-M-000101".length);
+    }
+  }, 60_000);
+});
+
 describe("scan check false alarms", () => {
   // Good codes that ZXing misses when the picture is perfectly level; one of them used to block a whole batch.
   const MISSED = ["https://tap-fx.vercel.app/c/PI4Q4UhK", "https://tap-fx.vercel.app/c/TYYmTNyI", "https://tap-fx.vercel.app/c/j8Xpm495", "https://tapfx.in/c/UjV0PPyJ", "https://tapfx.in/c/fcfZthxQ"];
@@ -113,6 +128,33 @@ describe("scan check false alarms", () => {
       expect(await cardScans(make(), "https://tapfx.in/c/Ab12Cd35"), `${t.id} other link`).toBe(false);
     }
   }, 120_000);
+});
+
+describe("letters the print file has", () => {
+  it("knows exactly which letters the PDF fonts can draw", async () => {
+    const { PDFDocument, StandardFonts } = await import("pdf-lib");
+    const { printable } = await import("./print-text");
+    const doc = await PDFDocument.create();
+    const fonts = [await doc.embedFont(StandardFonts.HelveticaBold), await doc.embedFont(StandardFonts.Helvetica)];
+    const wrong: string[] = [];
+    for (let c = 0x20; c < 0x2200; c++) {
+      if (c >= 0x7f && c < 0xa0) continue; // control characters
+      const ch = String.fromCodePoint(c);
+      const draws = fonts.every((f) => { try { f.encodeText(ch); return true; } catch { return false; } });
+      if (draws !== printable(ch)) wrong.push(`U+${c.toString(16)}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(printable("Café Zürich – “Sunrise” & Sons")).toBe(true);
+    for (const s of ["शर्मा ढाबा", "ଓଡ଼ିଆ", "Sunrise ☕", "₹99"]) expect(printable(s), s).toBe(false);
+  });
+
+  it("makes no print file with a name it cannot draw, and says why", async () => {
+    const { buildPrintPdf } = await import("./pdf");
+    const { templateById } = await import("./templates");
+    const cards = [{ serial: "TFX-M-000101", link: "https://tapfx.in/c/Ab12Cd34" }];
+    const r = await buildPrintPdf(templateById("menu-purple")!, cards, { design: { ...design("menu-purple"), details: { name: "शर्मा ढाबा" } }, logo: null, tapfxLogo: null }, "test");
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("शर्मा ढाबा") });
+  }, 30_000);
 });
 
 describe("print PDF", () => {

@@ -2,8 +2,9 @@
 
 import { useActionState, useRef, useState } from "react";
 import { fitInside, PICTURE_TYPES } from "@/components/link-page/image-tools";
+import { keepFields } from "@/components/keep-fields";
 import { Alert, Button, Field, Input } from "@/components/ui";
-import { addPlatformAction, setIconAction } from "./actions";
+import { addPlatformAction, setIconAction, type PlatformState } from "./actions";
 
 /** The browser draws the chosen icon (SVG too) as a 192 × 192 picture, so only pixels are sent. */
 function IconInput({ onReady }: { onReady: (b: Blob | null) => void }) {
@@ -31,26 +32,39 @@ function IconInput({ onReady }: { onReady: (b: Blob | null) => void }) {
   );
 }
 
+/** Sends the drawn icon with the form. Once it is saved the form is empty again; after an error it stays as it is. */
+function useIconForm(save: (prev: PlatformState, form: FormData) => Promise<PlatformState>, onSaved?: () => void) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const iconRef = useRef<Blob | null>(null);
+  const [state, action, pending] = useActionState(async (prev: PlatformState, form: FormData) => {
+    if (iconRef.current) form.set("icon", iconRef.current, "icon.png");
+    const result = await save(prev, form);
+    if (result?.message) {
+      formRef.current?.reset();
+      iconRef.current = null;
+      onSaved?.();
+    }
+    return result;
+  }, undefined);
+  const setIcon = (b: Blob | null) => {
+    iconRef.current = b;
+  };
+  return { formRef, setIcon, state, action, pending };
+}
+
 export function ReplaceIconForm({ id, custom }: { id: string; custom: boolean }) {
-  const [state, action, pending] = useActionState(setIconAction, undefined);
-  const blob = useRef<Blob | null>(null);
   const [ready, setReady] = useState(false);
+  const { formRef, setIcon, state, action, pending } = useIconForm(setIconAction, () => setReady(false));
   return (
     <div className="space-y-2">
       {state?.error && <Alert>{state.error}</Alert>}
       {state?.message && <Alert kind="success">{state.message}</Alert>}
-      <form
-        action={(fd) => {
-          if (blob.current) fd.set("icon", blob.current, "icon.png");
-          return action(fd);
-        }}
-        className="flex flex-wrap items-center gap-2"
-      >
+      <form ref={formRef} onSubmit={keepFields(action)} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={id} />
         <div className="min-w-0 flex-1">
           <IconInput
             onReady={(b) => {
-              blob.current = b;
+              setIcon(b);
               setReady(!!b);
             }}
           />
@@ -73,16 +87,9 @@ export function ReplaceIconForm({ id, custom }: { id: string; custom: boolean })
 }
 
 export function AddPlatformForm() {
-  const [state, action, pending] = useActionState(addPlatformAction, undefined);
-  const blob = useRef<Blob | null>(null);
+  const { formRef, setIcon, state, action, pending } = useIconForm(addPlatformAction);
   return (
-    <form
-      action={(fd) => {
-        if (blob.current) fd.set("icon", blob.current, "icon.png");
-        return action(fd);
-      }}
-      className="space-y-4"
-    >
+    <form ref={formRef} onSubmit={keepFields(action)} className="space-y-4">
       {state?.error && <Alert>{state.error}</Alert>}
       {state?.message && <Alert kind="success">{state.message}</Alert>}
       <Field label="Name">
@@ -92,7 +99,7 @@ export function AddPlatformForm() {
         <Input name="urlFormat" required maxLength={300} placeholder="https://www.pinterest.com/{value}" inputMode="url" />
       </Field>
       <Field label="Icon file (the platform's official icon)">
-        <IconInput onReady={(b) => (blob.current = b)} />
+        <IconInput onReady={setIcon} />
       </Field>
       <Button type="submit" disabled={pending}>
         {pending ? "Adding…" : "Add platform"}

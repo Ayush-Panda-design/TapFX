@@ -10,6 +10,7 @@ import { cardLayout } from "@/lib/cards/layout";
 import { cardLink, formatSerial } from "@/lib/cards/meta";
 import { cardScans } from "@/lib/cards/pdf";
 import { checkCardDestination } from "@/lib/cards/destination";
+import { printable } from "@/lib/cards/print-text";
 import { qrColourOk } from "@/lib/cards/qr-style";
 import { createCards } from "@/lib/cards/service";
 import { GENERATOR_TYPES, MAX_BATCH, templateById } from "@/lib/cards/templates";
@@ -20,7 +21,6 @@ import { hexColor } from "@/lib/qr/style";
 import { requireRole } from "@/lib/session";
 
 export type GenerateState = { error?: string; values?: Record<string, string> } | undefined;
-
 
 
 const input = z.object({
@@ -89,6 +89,8 @@ export async function generateCards(_prev: GenerateState, formData: FormData): P
     qr: { shape: v.qrShape, color: v.qrColour.toLowerCase(), logo: v.qrLogo },
     ...(v.type === "magic" ? { magic: { name: v.magicName || order?.details.name?.slice(0, 40) || "", colour1: v.colour1.toLowerCase(), colour2: v.colour2.toLowerCase() } } : {}),
   };
+
+  if (design.magic && !printable(design.magic.name)) return fail("The name on the card can only be printed in English letters. Clear it or type it in English letters; a name in another language can be part of the logo picture.");
 
   // QR design check (guide page 24) on a sample card before any serial number is used.
   const sampleLink = cardLink({ type: v.type, shortCode: newShortCode(8) });

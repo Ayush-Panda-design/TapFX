@@ -35,6 +35,17 @@ describe("order fields", () => {
     expect(await validateFields(ORDER_FIELDS.magic, form({ name: "A", colour1: "red", link1: "a.com" }))).toMatchObject({ ok: false });
   });
 
+  it("refuses a name the card can't be printed with, only where the name is printed", async () => {
+    const { validateFields } = await import("./validate");
+    const { ORDER_FIELDS } = await import("./fields");
+    const hindi = "शर्मा ढाबा";
+    const r = await validateFields(ORDER_FIELDS.menu, form({ name: hindi }));
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("English letters") });
+    expect(await validateFields(ORDER_FIELDS.business, form({ name: "Asha", jobTitle: "डॉक्टर", phone: "9876543210" }))).toMatchObject({ ok: false });
+    expect(await validateFields(ORDER_FIELDS.menu, form({ name: "Café Sharma & Sons", notes: hindi }))).toMatchObject({ ok: true });
+    expect(await validateFields(ORDER_FIELDS.common, form({ name: hindi, link1: "g.page/x" }))).toMatchObject({ ok: true, values: { name: hindi } });
+  });
+
   it("accepts only real PNG/JPG/WebP logos up to 300 KB", async () => {
     const { validateFields } = await import("./validate");
     const spec = [{ key: "logo", label: "Logo", type: "logo" as const, required: true }];

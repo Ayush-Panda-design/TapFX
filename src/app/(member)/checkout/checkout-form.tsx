@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { keepFields } from "@/components/keep-fields";
+import { LogoInput } from "@/components/logo-input";
 import { Alert, Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
 import type { FieldSpec } from "@/lib/orders/fields";
 import { createOrder } from "./actions";
@@ -28,7 +30,7 @@ function Control({ f, value }: { f: FieldSpec; value?: string }) {
     case "color":
       return <Input type="color" name={f.key} defaultValue={value || (f.required ? "#0047ff" : "#000000")} className="h-11 w-24 p-1" />;
     case "logo":
-      return <Input type="file" name={f.key} required={f.required} accept="image/png,image/jpeg,image/webp" className="py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1" />;
+      return <LogoInput name={f.key} required={f.required} />;
     default:
       return (
         <Input
@@ -62,7 +64,7 @@ export function CheckoutForm(props: {
   const optional = (f: FieldSpec) => (f.required ? f.label : `${f.label} (optional)`);
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <form action={action} onSubmit={keepFields(action)} className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <input type="hidden" name="product" value={props.product.slug} />
       <input type="hidden" name="idempotencyKey" value={props.idempotencyKey} />
       <div className="space-y-6">

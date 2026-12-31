@@ -11,8 +11,13 @@ export type FieldSpec = {
   required?: boolean;
   max?: number;
   hint?: string;
+  /** Printed on the card as text, so only letters the print file has (lib/cards/print-text.ts). */
+  printed?: boolean;
   options?: { value: string; label: string }[];
 };
+
+/** Largest logo the server takes; bigger pictures are made smaller in the browser first (components/logo-input.tsx). */
+export const MAX_LOGO_BYTES = 300_000;
 
 const designId = (src: string) => src.replace(/^.*\/|\.webp$/g, "");
 export const MASTER_DESIGN_OPTIONS = MASTER_DESIGNS.map((d) => ({ value: designId(d.src), label: d.alt.replace(/^Master card(?: Edition design)?,?:? ?/, "") }));
@@ -27,7 +32,9 @@ const link = (n: number, required = false): FieldSpec => ({
 });
 
 const name: FieldSpec = { key: "name", label: "Name or business name", type: "text", required: true, max: 80, hint: "As it should appear on the card." };
-const logo = (required = false): FieldSpec => ({ key: "logo", label: "Logo", type: "logo", required, hint: "PNG, JPG or WebP, up to 300 KB." });
+/** The same, on the designs that print the name. */
+const printedName: FieldSpec = { ...name, printed: true, hint: "As it should appear on the card, in English letters. For a name in another language, upload it as your logo picture." };
+const logo = (required = false): FieldSpec => ({ key: "logo", label: "Logo", type: "logo", required, hint: "PNG, JPG or WebP." });
 const notes: FieldSpec = { key: "notes", label: "Anything else we should know", type: "textarea", max: 1000 };
 
 export const ORDER_FIELDS: Record<Product["slug"], FieldSpec[]> = {
@@ -42,7 +49,7 @@ export const ORDER_FIELDS: Record<Product["slug"], FieldSpec[]> = {
     link(4),
   ],
   magic: [
-    name,
+    printedName,
     logo(true),
     { key: "colour1", label: "Main brand colour", type: "color", required: true },
     { key: "colour2", label: "Second colour", type: "color" },
@@ -51,12 +58,12 @@ export const ORDER_FIELDS: Record<Product["slug"], FieldSpec[]> = {
     link(3),
     { ...notes, hint: "Style ideas, the language your customers speak, anything to include." },
   ],
-  menu: [name, logo(), { ...notes, label: "Menu details", hint: "Number of tables, or a link to your menu." }],
+  menu: [printedName, logo(), { ...notes, label: "Menu details", hint: "Number of tables, or a link to your menu." }],
   business: [
-    { ...name, label: "Name" },
-    { key: "jobTitle", label: "Job title", type: "text", max: 80 },
+    { ...printedName, label: "Name" },
+    { key: "jobTitle", label: "Job title", type: "text", max: 80, printed: true },
     { key: "phone", label: "Phone on the card", type: "tel", required: true, max: 30 },
-    { key: "cardEmail", label: "Email on the card", type: "email", max: 254 },
+    { key: "cardEmail", label: "Email on the card", type: "email", max: 254, printed: true },
     { key: "website", label: "Website", type: "url", max: 500 },
     logo(),
   ],

@@ -2,6 +2,8 @@
 
 import type React from "react";
 import { useActionState, useState } from "react";
+import { keepFields } from "@/components/keep-fields";
+import { LogoInput } from "@/components/logo-input";
 import { Alert, Button, Card, Field, Input, Select } from "@/components/ui";
 import { SMALL_QR_MM, cardLayout, type CardLayout } from "@/lib/cards/layout";
 import { layoutToSvg } from "@/lib/cards/preview";
@@ -97,7 +99,7 @@ export function GeneratorForm({ defaults, tapfxLogo, appUrl, nextNumber, domainW
   };
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <form action={action} onSubmit={keepFields(action)} className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <input type="hidden" name="orderId" value={defaults.orderId} />
       <Card className="space-y-5 p-6">
         {state?.error && <Alert>{state.error}</Alert>}
@@ -190,8 +192,8 @@ export function GeneratorForm({ defaults, tapfxLogo, appUrl, nextNumber, domainW
           </div>
         </Group>
         {(type === "magic" || qrLogo === "custom") && (
-          <Field label={defaults.orderLogo ? "Logo (the order's logo is used unless you upload another)" : "Logo"} hint="PNG, JPG or WebP, up to 300 KB.">
-            <Input type="file" name="logo" accept="image/png,image/jpeg,image/webp" onChange={(e) => onLogo(e.target.files?.[0])} className="py-2" />
+          <Field label={defaults.orderLogo ? "Logo (the order's logo is used unless you upload another)" : "Logo"} hint="PNG, JPG or WebP.">
+            <LogoInput name="logo" onPicked={onLogo} />
           </Field>
         )}
         <Field label="Opens (optional)" hint={fromOrder ? "From the order. Change it here if needed." : "Leave empty for new cards: the owner or client chooses the link later."}>

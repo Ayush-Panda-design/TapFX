@@ -37,6 +37,28 @@ export async function fitInside(file: File, w: number, h: number): Promise<Blob>
   }
 }
 
+/** A logo picture made small enough to send with a form. It keeps a see-through background. */
+export async function shrinkLogo(file: File, maxBytes: number): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const n = naturalSize(img);
+    // 600 pixels are printed (lib/cards/assets.ts); some browsers can only write PNG, which is larger.
+    for (const side of [1000, 700, 500, 350]) {
+      const s = Math.min(1, side / Math.max(n.w, n.h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(n.w * s));
+      canvas.height = Math.max(1, Math.round(n.h * s));
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await canvasBlob(canvas);
+      if (blob.size <= maxBytes) return new File([blob], file.name.replace(/\.[^.]*$/, "") + (blob.type === "image/webp" ? ".webp" : ".png"), { type: blob.type });
+    }
+    throw new Error("That picture is too large. Try a smaller one.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** The same photo turned a quarter to the right. */
 export async function rotateQuarter(file: File): Promise<File> {
   const url = URL.createObjectURL(file);
