@@ -5,6 +5,7 @@ import { detailsFromOrder } from "@/lib/cards/digital-print";
 import { cardLink } from "@/lib/cards/meta";
 import { buildPrintPdf } from "@/lib/cards/pdf";
 import { templatesFor } from "@/lib/cards/templates";
+import { pdfDownload } from "@/lib/download";
 import { requireRole } from "@/lib/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +34,5 @@ export async function GET(req: Request, ctx: RouteContext<"/admin/orders/[id]/pd
   const copies = Array.from({ length: order.quantity }, (_, i) => ({ serial: card.serial, link: cardLink(card), ...(from ? { table: `Table ${String(from + i).padStart(2, "0")}` } : {}) }));
   const r = await buildPrintPdf(tpl, copies, content, `TapFX order ${order.number}: ${card.serial} x ${order.quantity}`);
   if (!r.ok) return new Response("The QR did not scan in the check, so no PDF was made.", { status: 422 });
-  return new Response(Buffer.from(r.pdf), {
-    headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="order-${order.number}-${card.serial}.pdf"`, "Cache-Control": "private, no-store" },
-  });
+  return pdfDownload(r.pdf, `order-${order.number}-${card.serial}.pdf`);
 }
