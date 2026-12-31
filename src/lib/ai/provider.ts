@@ -2,23 +2,33 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { env } from "@/lib/env";
+import { askGemini, GEMINI_MODEL } from "./gemini";
 
 /**
  * The one place that talks to the AI service (guide page 20: "Server-side AI calls. The AI key never reaches the
  * phone; the AI provider can be changed later"). Everything else asks for a typed answer and gets one, or a failure
  * that the screens turn into "Write it myself".
  *
- * Without ANTHROPIC_API_KEY, local and preview sites use a test AI that writes fixed sample drafts (like the test
- * payment gateway); the live site then has no AI and every screen falls back to doing it by hand.
+ * GEMINI_API_KEY uses Google Gemini, ANTHROPIC_API_KEY uses Claude; with both, Gemini. Without a key, local and preview
+ * sites use a test AI that writes fixed sample drafts (like the test payment gateway); the live site then has no AI and
+ * every screen falls back to doing it by hand.
  */
 
-export const AI_MODEL = "claude-opus-5-6";
-/** US dollars per million tokens for AI_MODEL, to show the admin what the AI costs. */
+const CLAUDE_MODEL = "claude-opus-5-6";
+/** US dollars per million tokens for CLAUDE_MODEL, to show the admin what the AI costs. */
 const PRICE_PER_MTOK = { input: 4, output: 20 };
 
-export type AiMode = "claude" | "test" | null;
+export type AiMode = "gemini" | "claude" | "test" | null;
+
+/** The AI service in use, as the admin page names it. */
+export const AI_NAME: Record<NonNullable<AiMode>, string> = {
+  gemini: `Google Gemini (${GEMINI_MODEL})`,
+  claude: `Claude (${CLAUDE_MODEL})`,
+  test: "Test AI (sample answers)",
+};
 
 export function aiMode(): AiMode {
+  if (env.GEMINI_API_KEY) return "gemini";
   if (env.ANTHROPIC_API_KEY) return "claude";
   if (env.NODE_ENV !== "production" || process.env.VERCEL_ENV === "preview") return "test";
   return null;
@@ -33,7 +43,9 @@ const NO_USAGE: AiUsage = { model: "", inputTokens: 0, outputTokens: 0, costMicr
 export type AiRequest<T> = {
   /** Fixed instructions for the feature. The business's own details go in `content`, marked as data. */
   system: string;
-  content: string | Anthropic.Beta.BetaContentBlockParam[];
+  content: string;
+  /** A picture to read along with it. */
+  image?: { mime: "image/png" | "image/jpeg" | "image/webp"; base64: string };
   /** The answer's shape; the reply is checked against it. */
   schema: z.ZodType<T>;
   maxTokens: number;
@@ -51,17 +63,28 @@ export async function askAi<T>(req: AiRequest<T>): Promise<AiResult<T>> {
   const mode = aiMode();
   if (mode === "test") return { ok: true, data: req.test(), usage: { ...NO_USAGE, model: "test" } };
   if (!mode) return { ok: false, note: "no AI key", usage: NO_USAGE };
+  if (mode === "gemini") return askGemini(req, env.GEMINI_API_KEY!);
   try {
     const res = await anthropic().beta.messages.parse(
       {
-        model: AI_MODEL,
+        model: CLAUDE_MODEL,
         max_tokens: req.maxTokens,
         // If the model declines for policy reasons, the API retries on its default fallback model in the same call.
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         output_config: { effort: req.effort, format: betaZodOutputFormat(req.schema) },
         system: req.system,
-        messages: [{ role: "user", content: req.content }],
+        messages: [
+          {
+            role: "user",
+            content: req.image
+              ? [
+                  { type: "image", source: { type: "base64", media_type: req.image.mime, data: req.image.base64 } },
+                  { type: "text", text: req.content },
+                ]
+              : req.content,
+          },
+        ],
       },
       { timeout: req.timeoutMs },
     );

@@ -1,4 +1,5 @@
 import { and, count, eq, gte } from "drizzle-orm";
+import { z } from "zod";
 import { db, schema } from "@/db";
 import type { AiProfileRow, CardRow } from "@/db/schema";
 import { AI_FEATURE_INFO, AI_FEATURES, planKindFor, type AiFeature } from "./features";
@@ -94,6 +95,21 @@ async function logUsage(cardId: string, feature: AiFeature, status: "ok" | "fail
 /** A blocked text: logged (the word, not the text), and the person asked to rephrase. */
 export async function logBlocked(card: AiCard, feature: AiFeature, word: string) {
   await logUsage(card.id, feature, "blocked", null, `input: ${word}`);
+}
+
+/** One small question to the AI service, so the admin sees whether the key works. No card and nobody's text, so it isn't logged. */
+export async function checkAi(): Promise<{ ok: boolean; message: string }> {
+  const start = Date.now();
+  const res = await askAi({
+    system: "Reply in the given shape.",
+    content: "Are you ready?",
+    schema: z.object({ ready: z.boolean() }),
+    maxTokens: 500,
+    effort: "low",
+    timeoutMs: 20_000,
+    test: () => ({ ready: true }),
+  });
+  return res.ok ? { ok: true, message: `It works: answered in ${((Date.now() - start) / 1000).toFixed(1)} seconds.` } : { ok: false, message: `No answer: ${res.note}.` };
 }
 
 export type RunResult<T> = { ok: true; data: T } | { ok: false; message: string };

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui";
 import { AI_FEATURE_INFO, AI_FEATURES } from "@/lib/ai/features";
-import { AI_MODEL, aiMode } from "@/lib/ai/provider";
+import { AI_NAME, aiMode } from "@/lib/ai/provider";
 import { loadAiSettings } from "@/lib/ai/service";
 import { activeSubscriptions, recentCalls, usageByFeature } from "@/lib/ai/usage";
 import { monthBounds, monthLong, monthOf } from "@/lib/reports/period";
 import { requestTime } from "@/lib/reports/now";
 import { requireRole } from "@/lib/session";
+import { CheckAiButton } from "./check-button";
 import { AiSettingForm } from "./setting-form";
 
 export const metadata: Metadata = { title: "AI" };
@@ -42,8 +43,9 @@ export default async function AdminAiPage() {
         <li>
           <Card className="h-full p-5">
             <p className="text-sm text-muted-foreground">AI service</p>
-            <p className={`mt-1 text-lg font-semibold ${mode === "claude" ? "text-success" : mode ? "" : "text-danger"}`}>{mode === "claude" ? `Claude (${AI_MODEL})` : mode === "test" ? "Test AI (sample answers)" : "Not set up"}</p>
-            {!mode && <p className="mt-1 text-xs text-muted-foreground">Add ANTHROPIC_API_KEY in the server settings.</p>}
+            <p className={`mt-1 text-lg font-semibold ${mode === "test" ? "" : mode ? "text-success" : "text-danger"}`}>{mode ? AI_NAME[mode] : "Not set up"}</p>
+            {!mode && <p className="mt-1 text-xs text-muted-foreground">Add GEMINI_API_KEY in the server settings.</p>}
+            {mode && mode !== "test" && <CheckAiButton />}
           </Card>
         </li>
         <li>
@@ -56,6 +58,7 @@ export default async function AdminAiPage() {
           <Card className="h-full p-5">
             <p className="text-sm text-muted-foreground">AI cost in {monthLong(month)}</p>
             <p className="mt-1 text-3xl font-semibold tabular-nums">{usd(total.cost)}</p>
+            {mode === "gemini" && <p className="mt-1 text-xs text-muted-foreground">At the price of a paid key. A free key is not billed.</p>}
           </Card>
         </li>
         <li>
