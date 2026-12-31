@@ -33,7 +33,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // Card artwork and the TapFX icon are read from disk to build print PDFs (lib/cards/assets.ts).
-  outputFileTracingIncludes: { "/admin/**": ["./public/products/**/*", "./public/brand/**/*"], "/api/zz-scan": ["./public/products/**/*", "./public/brand/**/*"] },
+  outputFileTracingIncludes: { "/admin/**": ["./public/products/**/*", "./public/brand/**/*"] },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
