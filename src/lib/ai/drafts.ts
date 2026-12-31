@@ -114,16 +114,14 @@ export async function readMenuPhoto(card: AiCard, imageId: string): Promise<RunR
     .where(and(eq(schema.pageImages.id, imageId), eq(schema.pageImages.cardId, card.id)))
     .limit(1);
   if (!image) return { ok: false, message: "That photo is not part of this menu." };
-  const mediaType = image.mime === "image/png" ? "image/png" : image.mime === "image/jpeg" ? "image/jpeg" : "image/webp";
+  const mime = image.mime === "image/png" ? "image/png" : image.mime === "image/jpeg" ? "image/jpeg" : "image/webp";
   const r = await runAi(
     card,
     "menu_read",
     {
       system: MENU_READ_SYSTEM,
-      content: [
-        { type: "image", source: { type: "base64", media_type: mediaType, data: Buffer.from(image.bytes).toString("base64") } },
-        { type: "text", text: "List the items on this menu photo." },
-      ],
+      content: "List the items on this menu photo.",
+      image: { mime, base64: Buffer.from(image.bytes).toString("base64") },
       schema: menuReadSchema,
       maxTokens: 16_000,
       effort: "medium",

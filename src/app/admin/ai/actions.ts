@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { AI_FEATURES } from "@/lib/ai/features";
+import { checkAi } from "@/lib/ai/service";
 import { requireRole } from "@/lib/session";
 
 const input = z.object({
@@ -11,6 +12,12 @@ const input = z.object({
   enabled: z.enum(["0", "1"]).transform((v) => v === "1"),
   dailyLimit: z.coerce.number().int().min(0).max(10_000),
 });
+
+/** Whether the AI key works. Admin only. */
+export async function checkAiAction() {
+  await requireRole("admin");
+  return checkAi();
+}
 
 export type AiSettingState = { ok?: boolean; error?: string } | undefined;
 

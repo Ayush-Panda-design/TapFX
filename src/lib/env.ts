@@ -21,7 +21,9 @@ const schema = z.object({
   /** "Continue with Google": an OAuth client of type Web application in Google Cloud. Without both, the button is hidden. */
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
-  /** Claude API key for the AI features (server only, never sent to phones). Without it the live site shows "Write it myself"; locally and on previews a test AI writes sample drafts. */
+  /** Google Gemini API key for the AI features (server only, never sent to phones). Without an AI key the live site shows "Write it myself"; locally and on previews a test AI writes sample drafts. */
+  GEMINI_API_KEY: z.string().optional(),
+  /** Claude API key: used for the AI features when there is no Gemini key. */
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Vercel sends it to the daily cron job (free-AI reminder emails), so nobody else can start it. */
   CRON_SECRET: z.string().optional(),

@@ -44,8 +44,8 @@ export default function PrivacyPage() {
       </p>
       <h2>Who we share it with</h2>
       <p>
-        Only the service providers we need to run TapFX (hosting, database, email, payments and delivery), and only for that
-        purpose, or when the law requires it.
+        Only the service providers we need to run TapFX (hosting, database, email, payments, delivery and AI writing help), and
+        only for that purpose, or when the law requires it.
       </p>
       <h2>Your choices</h2>
       <ul>
