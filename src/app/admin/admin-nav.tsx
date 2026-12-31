@@ -27,8 +27,8 @@ export function AdminNav() {
     return path.startsWith(p);
   };
   return (
-    <nav aria-label="Admin" className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="flex w-max gap-1 rounded-xl border border-border bg-card p-1 text-sm">
+    <nav aria-label="Admin" className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <ul className="flex w-max gap-1 rounded-xl border border-border bg-card p-1 text-sm sm:w-fit sm:flex-wrap">
         {LINKS.map((l) => (
           <li key={l.href}>
             <Link

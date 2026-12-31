@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFields } from "@/components/keep-fields";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { EXPENSE_CATEGORIES, EXPENSE_LABEL } from "@/lib/reports/expenses";
 import { addExpense } from "./actions";
@@ -9,7 +10,7 @@ export function ExpenseForm({ today }: { today: string }) {
   const [state, action, pending] = useActionState(addExpense, undefined);
   const v = state?.values;
   return (
-    <form action={action} className="space-y-4" key={state?.message}>
+    <form action={action} onSubmit={keepFields(action)} className="space-y-4" key={state?.savedId}>
       {state?.error && <Alert>{state.error}</Alert>}
       {state?.message && <Alert kind="success">{state.message}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

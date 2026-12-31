@@ -37,7 +37,7 @@ export type CardContent = {
 };
 
 /** Average glyph width of Helvetica Bold, as a share of the font size; used to fit text in both renderers. */
-const BOLD_WIDTH = 0.6;
+export const BOLD_WIDTH = 0.6;
 /** Font size (mm) that fits `text` in `maxW`, starting from `size`. */
 export const fitText = (text: string, size: number, maxW: number) => Math.min(size, maxW / Math.max(1, text.length * BOLD_WIDTH));
 

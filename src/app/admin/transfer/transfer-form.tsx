@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { keepFields } from "@/components/keep-fields";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
 import { transferCardsAction } from "./actions";
 
@@ -10,7 +11,7 @@ export function TransferForm({ serials, today, clients }: { serials: string; tod
   const [kind, setKind] = useState<"client" | "customer">((v?.kind as "client") ?? "client");
   const done = state?.done;
   return (
-    <form action={action} className="space-y-5" key={done?.id ?? "form"}>
+    <form action={action} onSubmit={keepFields(action)} className="space-y-5" key={done?.id ?? "form"}>
       {state?.error && <Alert>{state.error}</Alert>}
       {done && (
         <Alert kind="success">

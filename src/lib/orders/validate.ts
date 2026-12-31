@@ -1,8 +1,8 @@
+import { printable } from "@/lib/cards/print-text";
 import { cleanUrl } from "@/lib/clean-url";
 import { normalizePhone } from "@/lib/phone";
-import { DELIVERY_FIELDS, MAX_QUANTITY, type FieldSpec } from "./fields";
+import { DELIVERY_FIELDS, MAX_LOGO_BYTES, MAX_QUANTITY, type FieldSpec } from "./fields";
 
-export const MAX_LOGO_BYTES = 300_000;
 const LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,6 +39,7 @@ export async function validateFields(specs: FieldSpec[], form: FormData): Promis
       continue;
     }
     if (raw.length > (f.max ?? 200)) return { ok: false, error: `"${f.label}" is too long.` };
+    if (f.printed && !printable(raw)) return { ok: false, error: `"${f.label}" can only be printed in English letters. To print another language, upload it as your logo picture.` };
     let v: string | null = raw;
     switch (f.type) {
       case "url":

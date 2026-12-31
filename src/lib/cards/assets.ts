@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { MAX_LOGO_BYTES } from "@/lib/qr/style";
 
 /** Card artwork and logos for printing. Files come from public/ (included in the server bundle via next.config). */
 const cache = new Map<string, Promise<Buffer>>();
@@ -59,16 +60,20 @@ export function tapfxWordmarks(): Promise<{ light: string; dark: string }> {
   return marks;
 }
 
-/** A customer logo (PNG, JPEG or WebP data: URI) as a small PNG data: URI that every renderer can use. */
+/**
+ * A customer logo (PNG, JPEG or WebP data: URI) as a small PNG data: URI that every renderer can use. A photo makes a
+ * large PNG, and the QR refuses a centre logo over MAX_LOGO_BYTES: such a picture gets fewer pixels until it fits.
+ */
 export async function normaliseLogo(dataUri: string): Promise<string | null> {
   const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUri);
   if (!m) return null;
   try {
-    const out = await sharp(Buffer.from(m[2], "base64"), { limitInputPixels: 25_000_000 })
-      .resize({ width: 600, height: 600, fit: "inside", withoutEnlargement: true })
-      .png()
-      .toBuffer();
-    return `data:image/png;base64,${out.toString("base64")}`;
+    const picture = sharp(Buffer.from(m[2], "base64"), { limitInputPixels: 25_000_000 });
+    for (const side of [600, 480, 360, 270, 200, 150]) {
+      const out = await picture.clone().resize({ width: side, height: side, fit: "inside", withoutEnlargement: true }).png().toBuffer();
+      if (out.length <= MAX_LOGO_BYTES) return `data:image/png;base64,${out.toString("base64")}`;
+    }
+    return null;
   } catch {
     return null;
   }

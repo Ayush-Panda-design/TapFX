@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFields } from "@/components/keep-fields";
 import { Button, Input } from "@/components/ui";
 import type { AiFeature } from "@/lib/ai/features";
 import { saveAiSettingAction } from "./actions";
@@ -9,7 +10,7 @@ import { saveAiSettingAction } from "./actions";
 export function AiSettingForm({ feature, enabled, dailyLimit }: { feature: AiFeature; enabled: boolean; dailyLimit: number }) {
   const [state, action, pending] = useActionState(saveAiSettingAction, undefined);
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form action={action} onSubmit={keepFields(action)} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="feature" value={feature} />
       <label className="flex items-center gap-2 text-sm">
         <select name="enabled" defaultValue={enabled ? "1" : "0"} className="h-9 rounded-lg border border-border bg-card px-2 text-sm" aria-label="On or off">

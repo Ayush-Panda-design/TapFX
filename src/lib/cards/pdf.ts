@@ -5,8 +5,9 @@ import type { BatchDesign } from "@/db/schema";
 import { renderSvg } from "@/lib/qr/render";
 import { decodePixels } from "@/lib/qr/scan";
 import { artworkDataUri, dataUriBytes, printArtwork } from "./assets";
-import { cardLayout, type CardContent, type CardLayout, tapfxFrontLayout } from "./layout";
+import { BOLD_WIDTH, cardLayout, type CardContent, type CardLayout, type Item, tapfxFrontLayout } from "./layout";
 import { layoutToSvg } from "./preview";
+import { printable } from "./print-text";
 import { qrStyleFor } from "./qr-style";
 import { BLEED_MM } from "./templates";
 import type { CardTemplate } from "./templates";
@@ -18,16 +19,6 @@ function roundRectPath(x: number, y: number, w: number, h: number, r: number): s
   r = Math.min(r, w / 2, h / 2);
   if (r <= 0) return `M${x} ${y}h${w}v${h}h${-w}Z`;
   return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
-}
-
-/** Standard PDF fonts only cover Latin text; anything else is replaced rather than breaking the file. */
-function safeText(font: PDFFont, s: string): string {
-  try {
-    font.encodeText(s);
-    return s;
-  } catch {
-    return [...s].map((ch) => { try { font.encodeText(ch); return ch; } catch { return "?"; } }).join("");
-  }
 }
 
 /** How the code is held to the camera, straight first: size (1 = the usual one) and tilt in degrees. */
@@ -63,14 +54,35 @@ export async function qrScans(link: string, design: BatchDesign["qr"], logo: str
   return readsInSomeView(link, async (size) => sharp(svg, { density: 72 * 6 * size }).flatten({ background: "#ffffff" }));
 }
 
+/** Every letter as a solid block of about its printed size (capitals are 0.72 of the font size high). */
+function lettersAsBlocks(items: Item[]): Item[] {
+  return items.flatMap((it): Item[] => {
+    if (it.t !== "text") return [it];
+    const letters = [...it.text];
+    const step = it.size * BOLD_WIDTH;
+    const h = it.size * 0.72;
+    const left = it.x - (it.align === "start" ? 0 : it.align === "end" ? 1 : 0.5) * letters.length * step;
+    return letters.flatMap((ch, i): Item[] => (ch === " " ? [] : [{ t: "rect", x: left + i * step, y: it.y - h, w: step * 0.8, h, r: 0, fill: it.fill }]));
+  });
+}
+
+/**
+ * The drawing the card check looks at. It must not contain text: a picture made on the server can only use the fonts
+ * installed there, and Vercel has none. It drew the serial number as huge empty boxes across the QR, so no card
+ * passed the check on the live site.
+ */
+export async function cardCheckSvg(l: CardLayout): Promise<string> {
+  const hrefs = new Map<string, string>();
+  for (const it of l.items) if (it.t === "art") hrefs.set(it.src, await artworkDataUri(it.src));
+  return layoutToSvg({ ...l, items: lettersAsBlocks(l.items) }, { showTrim: false, artHref: (src) => hrefs.get(src) ?? src });
+}
+
 /**
  * The same check on the whole printed card: the card is rasterised at 10 px per mm (about 250 dpi) and only the
  * area around the QR is read, as a phone would. Catches artwork or frames that crowd the code.
  */
 export async function cardScans(l: CardLayout, link: string): Promise<boolean> {
-  const hrefs = new Map<string, string>();
-  for (const it of l.items) if (it.t === "art") hrefs.set(it.src, await artworkDataUri(it.src));
-  const svg = Buffer.from(layoutToSvg(l, { showTrim: false, artHref: (src) => hrefs.get(src) ?? src }));
+  const svg = Buffer.from(await cardCheckSvg(l));
   const b = l.qrBox;
   const m = 2;
   return readsInSomeView(link, async (size) => {
@@ -122,11 +134,10 @@ async function drawCard(doc: PDFDocument, l: CardLayout, fonts: { bold: PDFFont;
       page.drawImage(image, { x: r.x * PT, y: (H - r.y - r.h) * PT, width: r.w * PT, height: r.h * PT });
     } else if (it.t === "text") {
       const font = it.bold ? fonts.bold : fonts.regular;
-      const text = safeText(font, it.text);
       const size = it.size * PT;
-      const width = font.widthOfTextAtSize(text, size);
+      const width = font.widthOfTextAtSize(it.text, size);
       const x = it.x * PT - (it.align === "start" ? 0 : it.align === "end" ? width : width / 2);
-      page.drawText(text, { x, y: (H - it.y) * PT, size, font, color: color(it.fill) });
+      page.drawText(it.text, { x, y: (H - it.y) * PT, size, font, color: color(it.fill) });
     } else {
       // The QR, as vectors: sharp at any print size.
       const q = it.parts;
@@ -154,18 +165,24 @@ export type PrintCard = { serial: string; link: string; table?: string };
 
 /**
  * One print-ready PDF for a batch: one page per card at finished size plus 3 mm bleed, the QR in vectors and the
- * serial number under it. Every QR is decoded before the file is made; a failure stops the download.
+ * serial number under it. Every QR is decoded before the file is made; a failure, or a name the print font cannot
+ * draw, stops the download with the reason in `error`.
  */
 export async function buildPrintPdf(
   tpl: CardTemplate,
   cards: PrintCard[],
   content: Omit<CardContent, "link" | "serial">,
   title: string,
-): Promise<{ ok: true; pdf: Uint8Array } | { ok: false; serial: string }> {
+): Promise<{ ok: true; pdf: Uint8Array } | { ok: false; error: string }> {
+  const first = cards[0] && cardLayout(tpl, { ...content, ...cards[0] });
+  const bad = first?.items.find((it) => it.t === "text" && !printable(it.text));
+  if (bad?.t === "text") return { ok: false, error: `No print file was made: "${bad.text}" is not in English letters, and the print file has no other letters. Print it from a logo picture with that name instead.` };
+  const noScan = (serial: string) => ({ ok: false as const, error: `No print file was made: the QR of ${serial} did not scan in the check. Generate the cards again with a darker colour, no centre logo or another QR shape.` });
+
   const qrLogo = content.design.qr.logo === "tapfx" ? content.tapfxLogo : content.design.qr.logo === "custom" ? content.logo : null;
-  for (const c of cards) if (!(await qrScans(c.link, content.design.qr, qrLogo))) return { ok: false, serial: c.serial };
+  for (const c of cards) if (!(await qrScans(c.link, content.design.qr, qrLogo))) return noScan(c.serial);
   // And the first card as printed, artwork and all (the design is the same on every card).
-  if (cards[0] && !(await cardScans(cardLayout(tpl, { ...content, ...cards[0] }), cards[0].link))) return { ok: false, serial: cards[0].serial };
+  if (first && !(await cardScans(first, cards[0].link))) return noScan(cards[0].serial);
 
   const doc = await PDFDocument.create();
   doc.setTitle(title);
