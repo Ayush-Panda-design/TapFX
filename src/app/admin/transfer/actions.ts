@@ -7,7 +7,6 @@ import { db, schema } from "@/db";
 import { parseSerialList } from "@/lib/cards/serial";
 import { transferCards } from "@/lib/cards/service";
 import { emailField } from "@/lib/email-field";
-import { newId } from "@/lib/ids";
 import { normalizePhone } from "@/lib/phone";
 import { effectiveRole, isAdminEmail } from "@/lib/roles";
 import { requireRole } from "@/lib/session";
@@ -51,21 +50,17 @@ export async function transferCardsAction(_prev: TransferState, formData: FormDa
     if (!contactNumber) return fail("Enter a valid mobile number, for example 98765 43210.");
   }
 
-  // The recipient: an existing client, or a customer (their account is made now if they have none yet).
+  // The recipient: an existing client, or a customer (their account is made with the transfer if they have none yet).
   if (isAdminEmail(v.email)) return fail("That email is an admin. Cards go to a client or a customer.");
-  let [user] = await db.select().from(schema.users).where(eq(schema.users.email, v.email)).limit(1);
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, v.email)).limit(1);
   const role = user ? effectiveRole(user.email, user.role) : null;
   if (v.kind === "client" && role !== "client") return fail("No client uses that email. Add the client on the Admin page first.");
   if (v.kind === "customer" && role === "client") return fail("That email is a client. Choose Client, or use the customer's own email.");
-  if (!user) {
-    [user] = await db.insert(schema.users).values({ id: newId(), email: v.email, name: "", role: "customer", contactNumber }).onConflictDoNothing().returning();
-    if (!user) [user] = await db.select().from(schema.users).where(eq(schema.users.email, v.email)).limit(1);
-  }
 
   const r = await transferCards({
     picks: picks.picks,
-    to: { userId: user.id, email: user.email, role: v.kind },
-    contactNumber: contactNumber ?? user.contactNumber,
+    to: { userId: user?.id ?? null, email: v.email, role: v.kind },
+    contactNumber: contactNumber ?? user?.contactNumber ?? null,
     saleAmount,
     transferDate: v.date,
     note: v.note || null,
@@ -73,5 +68,5 @@ export async function transferCardsAction(_prev: TransferState, formData: FormDa
   });
   if (!r.ok) return fail(r.error);
   revalidatePath("/admin/transfer");
-  return { done: { id: r.id, number: r.number, count: r.count, range: r.count > 1 ? `${r.firstSerial} to ${r.lastSerial}` : r.firstSerial, to: user.email, role: v.kind } };
+  return { done: { id: r.id, number: r.number, count: r.count, range: r.count > 1 ? `${r.firstSerial} to ${r.lastSerial}` : r.firstSerial, to: v.email, role: v.kind } };
 }

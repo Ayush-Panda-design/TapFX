@@ -91,7 +91,8 @@ export const MAX_TRANSFER = 1000;
 
 export type TransferInput = {
   picks: SerialPick[];
-  to: { userId: string; email: string; role: "client" | "customer" };
+  /** Without `userId`: a new customer, whose account is made with the transfer, so a refused one leaves nothing behind. */
+  to: { userId: string | null; email: string; role: "client" | "customer" };
   contactNumber: string | null;
   /** In rupees. */
   saleAmount: number | null;
@@ -128,6 +129,13 @@ export async function transferCards(input: TransferInput): Promise<TransferResul
       if (same.length) return { ok: false as const, error: `Already with this client: ${list(same)}.` };
     }
 
+    let toUserId = input.to.userId;
+    if (!toUserId) {
+      const u = schema.users;
+      const [made] = await tx.insert(u).values({ id: newId(), email: input.to.email, name: "", role: "customer", contactNumber: input.contactNumber }).onConflictDoNothing().returning({ id: u.id });
+      toUserId = made?.id ?? (await tx.select({ id: u.id }).from(u).where(eq(u.email, input.to.email)).limit(1))[0].id;
+    }
+
     const at = Date.now();
     const id = newId();
     const firstSerial = rows[0].serial;
@@ -136,7 +144,7 @@ export async function transferCards(input: TransferInput): Promise<TransferResul
       .insert(schema.cardTransfers)
       .values({
         id,
-        toUserId: input.to.userId,
+        toUserId,
         toEmail: input.to.email,
         toRole: input.to.role,
         contactNumber: input.contactNumber,
@@ -152,7 +160,7 @@ export async function transferCards(input: TransferInput): Promise<TransferResul
       .returning({ number: schema.cardTransfers.number });
     const ids = rows.map((r) => r.id);
     if (input.to.role === "client") {
-      await tx.update(c).set({ state: "with_client", clientUserId: input.to.userId, transferId: id, updatedAt: at }).where(inArray(c.id, ids));
+      await tx.update(c).set({ state: "with_client", clientUserId: toUserId, transferId: id, updatedAt: at }).where(inArray(c.id, ids));
       // Cards made before activation codes existed get theirs now, before they leave TapFX.
       const noCode = rows.filter((r) => !r.activationCode);
       if (noCode.length) {
@@ -162,7 +170,7 @@ export async function transferCards(input: TransferInput): Promise<TransferResul
     } else {
       await tx
         .update(c)
-        .set({ state: "active", ownerUserId: input.to.userId, clientUserId: null, transferId: id, activatedAt: at, activationCode: null, activationFails: 0, updatedAt: at })
+        .set({ state: "active", ownerUserId: toUserId, clientUserId: null, transferId: id, activatedAt: at, activationCode: null, activationFails: 0, updatedAt: at })
         .where(inArray(c.id, ids));
     }
     await tx.insert(schema.cardEvents).values(
@@ -173,7 +181,7 @@ export async function transferCards(input: TransferInput): Promise<TransferResul
           to: input.to.email,
           as: input.to.role,
           transfer: String(t.number),
-          ...(r.clientUserId && r.clientUserId !== input.to.userId ? { fromClient: r.clientUserId } : {}),
+          ...(r.clientUserId && r.clientUserId !== toUserId ? { fromClient: r.clientUserId } : {}),
         },
         byUserId: input.byUserId,
         at,
