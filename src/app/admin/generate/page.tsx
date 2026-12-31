@@ -4,7 +4,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { formatWhen } from "@/components/order-view";
 import { Card } from "@/components/ui";
-import { tapfxLogoDataUri } from "@/lib/cards/assets";
+import { normaliseLogo, tapfxLogoDataUri } from "@/lib/cards/assets";
 import { CARD_TYPE_LABEL } from "@/lib/cards/meta";
 import { printDomainWarning } from "@/lib/cards/print-domain";
 import { GENERATOR_TYPES, templateById } from "@/lib/cards/templates";
@@ -45,7 +45,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Sea
         magicName: (d.name ?? "").slice(0, 40),
         colour1: /^#[0-9a-f]{6}$/i.test(d.colour1 ?? "") ? d.colour1 : "#0047ff",
         colour2: /^#[0-9a-f]{6}$/i.test(d.colour2 ?? "") ? d.colour2 : "#0b1f5c",
-        orderLogo: d.logo ?? null,
+        orderLogo: d.logo ? await normaliseLogo(d.logo) : null,
       };
     }
   }

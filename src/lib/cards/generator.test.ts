@@ -83,6 +83,40 @@ describe("printed card scan check", () => {
   }, 120_000);
 });
 
+describe("a customer's own logo", () => {
+  it("always fits the centre of the QR, even a picture that makes a large PNG", async () => {
+    const { randomBytes } = await import("node:crypto");
+    const sharp = (await import("sharp")).default;
+    const { normaliseLogo } = await import("./assets");
+    const { MAX_LOGO_BYTES } = await import("@/lib/qr/style");
+    const { CARD_TEMPLATES } = await import("./templates");
+    const { cardLayout } = await import("./layout");
+    const { cardScans } = await import("./pdf");
+    for (const [width, height] of [[900, 900], [1200, 400]]) {
+      // Random dots: no PNG is larger for its number of pixels.
+      const png = await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } }).png().toBuffer();
+      const logo = await normaliseLogo(`data:image/png;base64,${png.toString("base64")}`);
+      expect(logo).toBeTruthy();
+      const size = await sharp(Buffer.from(logo!.split(",")[1], "base64")).metadata();
+      expect(Buffer.from(logo!.split(",")[1], "base64").length).toBeLessThanOrEqual(MAX_LOGO_BYTES);
+      expect(size.width! / size.height!).toBeCloseTo(width / height, 1);
+      for (const t of CARD_TEMPLATES) {
+        const link = `https://tapfx.in/${t.type === "vehicle" ? "v" : "c"}/Ab12Cd34`;
+        const l = cardLayout(t, { link, serial: "TFX-M-000101", design: design(t.id, { shape: "dots", logo: "custom" }), logo, tapfxLogo: null });
+        expect(await cardScans(l, link), `${t.id} ${width}x${height}`).toBe(true);
+      }
+    }
+  }, 120_000);
+
+  it("keeps a simple logo at its full 600 pixels", async () => {
+    const sharp = (await import("sharp")).default;
+    const { normaliseLogo } = await import("./assets");
+    const png = await sharp({ create: { width: 1500, height: 750, channels: 4, background: "#0047ff" } }).png().toBuffer();
+    const logo = await normaliseLogo(`data:image/png;base64,${png.toString("base64")}`);
+    expect((await sharp(Buffer.from(logo!.split(",")[1], "base64")).metadata()).width).toBe(600);
+  });
+});
+
 describe("scan check on a server without fonts", () => {
   it("draws no text, and still covers the place of every letter", async () => {
     const { CARD_TEMPLATES } = await import("./templates");

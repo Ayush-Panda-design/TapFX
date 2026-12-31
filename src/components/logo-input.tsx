@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { shrinkLogo } from "@/components/link-page/image-tools";
 import { Input } from "@/components/ui";
-import { MAX_LOGO_BYTES } from "@/lib/orders/fields";
+import { MAX_LOGO_BYTES } from "@/lib/qr/style";
 
 /**
  * A logo picture for a form. A phone picture of a few MB is made small in the browser first: a form over 1 MB is
- * refused by the server as a whole, and everything typed in it would be lost.
+ * refused by the server as a whole, and everything typed in it would be lost. The limit is the one of a logo in the
+ * centre of a QR, so the preview can always draw it.
  */
 export function LogoInput({ name, required, onPicked }: { name: string; required?: boolean; onPicked?: (file: File | undefined) => void }) {
   const [error, setError] = useState("");
