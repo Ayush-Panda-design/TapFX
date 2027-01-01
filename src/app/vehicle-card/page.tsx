@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Section } from "@/components/marketing";
 import { InfoTable, ProductPage } from "@/components/product-page";
 import { productBySlug } from "@/lib/catalog";
+import { PHOTOS } from "@/lib/photos";
 
 export const metadata: Metadata = {
   title: "Vehicle contact card: be reachable without sharing your number",
@@ -16,6 +17,7 @@ export default function VehicleCardPage() {
   return (
     <ProductPage
       product={product}
+      photo={PHOTOS.car}
       title="Reachable when it matters. Private all the time."
       intro={
         <p>

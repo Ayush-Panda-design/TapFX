@@ -3,15 +3,17 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "glass";
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
   secondary: "bg-card text-foreground border border-border hover:bg-muted",
   ghost: "text-foreground hover:bg-muted",
   danger: "bg-danger-soft text-danger border border-danger/30 hover:bg-danger/10",
+  // On dark stages and photos.
+  glass: "border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20",
 };
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-4 h-10 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer";
+  "press inline-flex items-center justify-center gap-2 rounded-xl px-4 h-10 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none cursor-pointer";
 
 export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return <button {...p} className={cx(BASE, VARIANTS[variant], className)} />;
@@ -53,7 +55,7 @@ export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectEleme
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-medium">{label}</span>
+      <span className="block text-sm font-medium">{label}</span>
       {children}
       {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
     </label>

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PageMain } from "@/components/motion/page-main";
+import { Reveal } from "@/components/motion/reveal";
 import { Suspense } from "react";
 import { PageIntro, Price, ProductCard, ProductVisual, Section } from "@/components/marketing";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -22,8 +24,8 @@ export default function OrderPage({ searchParams }: { searchParams: SearchParams
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
-        <PageIntro eyebrow="Order" title="Order your TapFX card">
+      <PageMain>
+        <PageIntro eyebrow="Order" title="Order your TapFX card" fan>
           Choose a card, add your details and pay online. We print it, write the NFC chip and deliver it to you.
         </PageIntro>
 
@@ -33,19 +35,23 @@ export default function OrderPage({ searchParams }: { searchParams: SearchParams
 
         <Section title="TapFX Cards">
           <div className="grid gap-5 md:grid-cols-3">
-            {CARDS.map((p) => (
-              <ProductCard key={p.slug} product={p} />
+            {CARDS.map((p, i) => (
+              <Reveal key={p.slug} delay={i * 90}>
+                <ProductCard product={p} />
+              </Reveal>
             ))}
           </div>
         </Section>
         <Section muted title="More products">
           <div className="grid gap-5 md:grid-cols-3">
-            {MORE_PRODUCTS.map((p) => (
-              <ProductCard key={p.slug} product={p} />
+            {MORE_PRODUCTS.map((p, i) => (
+              <Reveal key={p.slug} delay={i * 90}>
+                <ProductCard product={p} />
+              </Reveal>
             ))}
           </div>
         </Section>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

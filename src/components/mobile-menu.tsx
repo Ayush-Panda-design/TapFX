@@ -23,7 +23,7 @@ export function MobileMenu({ links }: { links: { href: string; label: string }[]
       </summary>
       <nav
         aria-label="Main"
-        className="absolute inset-x-0 top-16 border-b border-border bg-background px-4 pb-4 pt-2 shadow-lg sm:px-6"
+        className="menu-drop absolute inset-x-0 top-16 border-b border-border bg-background px-4 pb-4 pt-2 shadow-lg sm:px-6"
       >
         <ul className="grid gap-1">
           {links.map((l) => (
