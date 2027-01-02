@@ -124,7 +124,7 @@ export function SampleQr({ src }: { src: string }) {
 
 export function ProductPhoto({ image, className, priority }: { image: ProductImage; className?: string; priority?: boolean }) {
   return (
-    <div className={cx("relative overflow-hidden rounded-2xl", className)}>
+    <div className={cx("relative h-fit overflow-hidden rounded-2xl", className)}>
       <Image
         src={image.src}
         alt={image.alt}
