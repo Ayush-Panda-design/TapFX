@@ -8,6 +8,13 @@
   --sky-blue: #00a3ff;
   --deep-blue: #010c88;
   --mist: #eef3ff;
+  /* Shades of the brand blue for the dark stages, the phones and the drawings; the same in both themes. */
+  --night: #0a0f2e;
+  --night-deep: #050a26;
+  --night-line: #5b76d8;
+  --night-soft: #2b3a86;
+  --blue-pale: #c9d6ff;
+  --menu-paper: #fff8f0;
   /* Brand gradient: deep blue (start) to sky blue (end) */
   --brand-gradient: linear-gradient(120deg, var(--deep-blue), var(--electric-blue) 55%, var(--sky-blue));
 
@@ -120,6 +127,9 @@
   --color-sky-blue: var(--sky-blue);
   --color-deep-blue: var(--deep-blue);
   --color-mist: var(--mist);
+  --color-night: var(--night);
+  --color-night-deep: var(--night-deep);
+  --color-menu-paper: var(--menu-paper);
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-montserrat), var(--font-poppins), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -157,15 +167,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 /* The QR preview must stay crisp and square at any size. */

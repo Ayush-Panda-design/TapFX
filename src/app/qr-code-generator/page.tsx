@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageMain } from "@/components/motion/page-main";
 import { PageIntro } from "@/components/marketing";
 import { QrDesigner } from "@/components/qr/designer";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
@@ -30,7 +31,7 @@ export default function QrCodeGenerator() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <PageMain>
         <PageIntro eyebrow="Free tool" title="Free QR code generator">
           Make a QR code for a website, WiFi, a contact and more. Create a free account to change it later and count scans.
         </PageIntro>
@@ -49,7 +50,7 @@ export default function QrCodeGenerator() {
             ))}
           </div>
         </section>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

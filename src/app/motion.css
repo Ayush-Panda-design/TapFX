@@ -1,0 +1,525 @@
+/*
+ * Movement for the whole site. Three rules:
+ * - Nothing depends on it: without JavaScript, or with "reduce motion" on, every page is complete and still.
+ * - Only transform and opacity move, so it stays smooth on cheap phones.
+ * - Loops (data-loop) stop while they are off screen; <Reveal> sets that.
+ */
+
+/* ---------- Page changes: <PageMain> and <PageFade>, React <ViewTransition> ---------- */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+::view-transition-old(.page) {
+  animation: 140ms ease-in both vt-out;
+}
+::view-transition-new(.page) {
+  animation: 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 90ms both vt-in;
+}
+/* A product photo flies from the list to its own page. */
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.2, 1);
+  z-index: 50;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+/* ---------- Sections come in as they are reached ---------- */
+html[data-js] [data-reveal] {
+  opacity: 0;
+  transform: var(--from, translateY(28px));
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--delay, 0ms),
+    transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0ms);
+  /* If the script never arrives, show it anyway. */
+  animation: reveal-anyway 1ms 5s forwards;
+}
+/* A section waiting at the side must not widen the page. */
+html[data-js] main {
+  overflow-x: clip;
+}
+html[data-js] [data-reveal="left"] {
+  --from: translateX(-40px);
+}
+html[data-js] [data-reveal="right"] {
+  --from: translateX(40px);
+}
+html[data-js] [data-reveal="zoom"] {
+  --from: scale(0.92);
+}
+html[data-js] [data-reveal][data-seen] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+@keyframes reveal-anyway {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-loop][data-away],
+[data-loop][data-away] * {
+  animation-play-state: paused !important;
+}
+
+/* Photos drift slowly behind their frame while the page scrolls (browsers that can; others show them still). */
+@supports (animation-timeline: view()) {
+  .drift {
+    animation: drift linear both;
+    animation-timeline: view();
+  }
+}
+@keyframes drift {
+  from {
+    transform: scale(1.18) translateY(-5%);
+  }
+  to {
+    transform: scale(1.18) translateY(5%);
+  }
+}
+
+/* ---------- Small touches ---------- */
+.press {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 200ms,
+    box-shadow 200ms;
+}
+.press:active {
+  transform: scale(0.97);
+}
+/* A light runs over cards when the pointer is on them. */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%);
+  transform: translateX(-80%);
+  pointer-events: none;
+}
+.group:hover .shine::after,
+.shine:hover::after {
+  transform: translateX(80%);
+  transition: transform 900ms cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.nav-line {
+  background: linear-gradient(currentColor, currentColor) no-repeat center bottom 0.3rem / 0 2px;
+  transition: background-size 250ms;
+}
+.nav-line:hover,
+.nav-line[aria-current="page"] {
+  background-size: calc(100% - 1.25rem) 2px;
+}
+.nav-line[aria-current="page"] {
+  color: var(--primary);
+}
+.menu-drop {
+  animation: menu-drop 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes menu-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+/* Questions open smoothly where the browser can. */
+.faq {
+  interpolate-size: allow-keywords;
+}
+.faq::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    content-visibility 320ms allow-discrete;
+}
+.faq[open]::details-content {
+  block-size: auto;
+}
+
+/* ---------- Dark stage with slow blue light (hero, page tops, closing band) ---------- */
+.stage {
+  position: relative;
+  isolation: isolate;
+  /* clip, not hidden: a picture inside may be sticky. */
+  overflow: clip;
+  background: var(--tap-black);
+  color: #fff;
+  /* Always dark, so everything inside uses the dark theme's colours. */
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: var(--night);
+  --muted: #0f1640;
+  --muted-foreground: #b6c0e2;
+  --border: #26327a;
+  --primary: #2e6bff;
+  --primary-hover: #0047ff;
+  --primary-foreground: #ffffff;
+  --primary-soft: #0a1a55;
+  --success: #4ade80;
+  --success-soft: #11230f;
+  --ring: #6f9aff;
+}
+.stage::before,
+.stage::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  /* Soft gradients, not filter: blur(): a blur this large is slow to draw on cheap phones. */
+  will-change: transform;
+  pointer-events: none;
+}
+.stage::before {
+  width: 46rem;
+  height: 34rem;
+  right: -12rem;
+  top: -12rem;
+  background: radial-gradient(closest-side, var(--electric-blue), color-mix(in srgb, var(--electric-blue) 55%, transparent) 35%, color-mix(in srgb, var(--electric-blue) 16%, transparent) 70%, transparent);
+  opacity: 0.6;
+  animation: glow-a 16s ease-in-out infinite alternate;
+}
+.stage::after {
+  width: 40rem;
+  height: 30rem;
+  left: -14rem;
+  bottom: -16rem;
+  background: radial-gradient(closest-side, var(--deep-blue), color-mix(in srgb, var(--deep-blue) 55%, transparent) 40%, color-mix(in srgb, var(--deep-blue) 16%, transparent) 72%, transparent);
+  opacity: 0.95;
+  animation: glow-b 20s ease-in-out infinite alternate;
+}
+.stage-dots {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1.5px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(75% 70% at 60% 35%, #000, transparent);
+}
+@keyframes glow-a {
+  to {
+    transform: translate(-9rem, 6rem) scale(1.15);
+  }
+}
+@keyframes glow-b {
+  to {
+    transform: translate(10rem, -5rem) scale(1.1);
+  }
+}
+
+/* ---------- Hero ---------- */
+.word {
+  display: inline-block;
+  animation: word-up 800ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 70ms) both;
+}
+.rise {
+  animation: word-up 800ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 400ms) both;
+}
+/* Never from invisible: a busy, cheap phone starts this seconds late, and the headline must be readable at once. */
+@keyframes word-up {
+  from {
+    opacity: 0.45;
+    transform: translateY(0.6em) rotate(2deg);
+  }
+}
+.text-glow {
+  background: linear-gradient(100deg, #fff 10%, var(--sky-blue) 45%, #fff 80%) 0 0 / 220% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: text-glow 3s ease-in-out 600ms both;
+}
+@keyframes text-glow {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+/* One loop: the phone comes to the card, the card answers, the page opens, the phone goes back. */
+.tap-phone {
+  animation: tap-phone 8s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+}
+@keyframes tap-phone {
+  0%,
+  12% {
+    transform: translate(0, 0) rotate(5deg);
+  }
+  24%,
+  32% {
+    transform: translate(-58%, 2%) rotate(-7deg);
+  }
+  46%,
+  92% {
+    transform: translate(0, -2%) rotate(5deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(5deg);
+  }
+}
+.tap-wait {
+  opacity: 0;
+  animation: tap-wait 8s linear infinite;
+}
+@keyframes tap-wait {
+  0%,
+  27% {
+    opacity: 1;
+  }
+  30%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.tap-item {
+  animation: tap-item 8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  animation-delay: calc(var(--i) * 90ms);
+}
+@keyframes tap-item {
+  0%,
+  29% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  36%,
+  94% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+.tap-ring {
+  opacity: 0;
+  animation: tap-ring 8s ease-out infinite;
+  animation-delay: calc(var(--i) * 180ms);
+}
+@keyframes tap-ring {
+  0%,
+  23% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  26% {
+    opacity: 0.9;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+.float {
+  animation: float 6s ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes float {
+  from {
+    transform: translateY(-7px) rotate(var(--r, 0deg));
+  }
+  to {
+    transform: translateY(9px) rotate(var(--r, 0deg));
+  }
+}
+
+/* ---------- Endless rows ---------- */
+.marquee {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-row {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--time, 40s) linear infinite;
+}
+.marquee:hover .marquee-row,
+.marquee:focus-within .marquee-row {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Illustrations ---------- */
+/* "How one tap works" on a computer: the steps that are not being read step back. */
+@media (min-width: 64rem) {
+  html[data-js] .story-dim {
+    opacity: 0.4;
+  }
+}
+.wave {
+  opacity: 0.25;
+  animation: wave 1.8s ease-out infinite;
+  animation-delay: calc(var(--i) * 220ms);
+}
+@keyframes wave {
+  30% {
+    opacity: 1;
+  }
+}
+.nudge {
+  animation: nudge 1.8s ease-in-out infinite alternate;
+}
+@keyframes nudge {
+  to {
+    transform: translate(-16px, 10px);
+  }
+}
+.scan-bar {
+  animation: scan-bar 2.4s ease-in-out infinite alternate;
+}
+@keyframes scan-bar {
+  to {
+    transform: translateY(104px);
+  }
+}
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 3.2s ease-in-out infinite;
+}
+@keyframes draw {
+  0%,
+  15% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 3.6s cubic-bezier(0.2, 1.4, 0.4, 1) infinite;
+  animation-delay: calc(var(--i) * 160ms);
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  14%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.swap-pick {
+  animation: swap-pick 4.5s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+@keyframes swap-pick {
+  0%,
+  22% {
+    transform: none;
+  }
+  33%,
+  55% {
+    transform: translateY(54px);
+  }
+  66%,
+  88% {
+    transform: translateY(108px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.menu-scroll {
+  animation: menu-scroll 14s ease-in-out infinite alternate;
+}
+@keyframes menu-scroll {
+  0%,
+  15% {
+    transform: none;
+  }
+  85%,
+  100% {
+    transform: translateY(var(--end, -45%));
+  }
+}
+/* The Magic card changes its colours: the same card in other brands. */
+.brand-layer {
+  opacity: 0;
+  animation: brand-layer 12s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 3s);
+}
+@keyframes brand-layer {
+  0%,
+  33%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  25% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+  html[data-js] [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Paper (and the booklet PDF) shows everything, still. */
+@media print {
+  html[data-js] [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}

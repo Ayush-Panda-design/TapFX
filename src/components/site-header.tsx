@@ -6,6 +6,7 @@ import { BRAND, CONTACT, LOGO } from "@/lib/brand";
 import { homeFor } from "@/lib/roles";
 import { getUser } from "@/lib/session";
 import { MobileMenu } from "./mobile-menu";
+import { CurrentNavLinks, NavList } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, LinkButton } from "./ui";
 
@@ -20,12 +21,12 @@ export function Logo() {
   return (
     <Link href="/" aria-label={`${BRAND.name} home`} className="flex shrink-0 items-center rounded-md py-1">
       <span className="hidden sm:block">
-        <Image src={full.onLight} alt="" width={full.width} height={full.height} loading="eager" className="logo-on-light h-10 w-auto" />
-        <Image src={full.onDark} alt="" width={full.width} height={full.height} loading="eager" className="logo-on-dark h-10 w-auto" />
+        <Image src={full.onLight} alt="" width={full.width} height={full.height} sizes="110px" loading="eager" className="logo-on-light h-10 w-auto" />
+        <Image src={full.onDark} alt="" width={full.width} height={full.height} sizes="110px" loading="eager" className="logo-on-dark h-10 w-auto" />
       </span>
       <span className="sm:hidden">
-        <Image src={icon.onLight} alt="" width={icon.width} height={icon.height} loading="eager" className="logo-on-light h-9 w-auto" />
-        <Image src={icon.onDark} alt="" width={icon.width} height={icon.height} loading="eager" className="logo-on-dark h-9 w-auto" />
+        <Image src={icon.onLight} alt="" width={icon.width} height={icon.height} sizes="48px" loading="eager" className="logo-on-light h-9 w-auto" />
+        <Image src={icon.onDark} alt="" width={icon.width} height={icon.height} sizes="48px" loading="eager" className="logo-on-dark h-9 w-auto" />
       </span>
     </Link>
   );
@@ -47,22 +48,16 @@ export const NAV_LINKS = [
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur">
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur-lg">
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex items-center gap-1">
           <MobileMenu links={NAV_LINKS} />
           <Logo />
         </div>
         <nav aria-label="Main" className="hidden lg:block">
-          <ul className="flex items-center gap-0.5 text-sm font-medium">
-            {NAV_LINKS.slice(1).map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="rounded-lg px-2.5 py-2 text-foreground/80 hover:bg-muted hover:text-foreground">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <Suspense fallback={<NavList links={NAV_LINKS.slice(1)} />}>
+            <CurrentNavLinks links={NAV_LINKS.slice(1)} />
+          </Suspense>
         </nav>
         <div className="flex items-center gap-1">
           <ThemeToggle />

@@ -4,6 +4,7 @@ import { BRAND } from "@/lib/brand";
 import { env } from "@/lib/env";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
+import "./motion.css";
 
 // Brand fonts (guide, page 3): Montserrat ExtraBold Italic for headlines, Poppins for text and buttons.
 const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"], weight: "800", style: "italic" });

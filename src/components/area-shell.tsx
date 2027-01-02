@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { PageMain } from "./motion/page-main";
 import { SiteFooter, SiteHeader } from "./site-header";
 
 function PageSkeleton() {
@@ -16,11 +17,11 @@ export function AreaShell({ guard: Guard, children }: { guard: (p: { children: R
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <PageMain className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Suspense fallback={<PageSkeleton />}>
           <Guard>{children}</Guard>
         </Suspense>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

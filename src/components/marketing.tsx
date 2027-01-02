@@ -1,8 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
-import { formatRupees, type Product, type ProductImage } from "@/lib/catalog";
+import { CARD_TEMPLATES } from "@/lib/cards/templates";
+import { formatRupees, MASTER_DESIGNS, type Product, type ProductImage } from "@/lib/catalog";
+import { Morph } from "./motion/page-main";
+import { Reveal } from "./motion/reveal";
+import { Tilt } from "./motion/tilt";
 import { Card, LinkButton } from "./ui";
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
@@ -12,13 +16,37 @@ export function Container({ className, children }: { className?: string; childre
   return <div className={cx("mx-auto max-w-6xl px-4 sm:px-6", className)}>{children}</div>;
 }
 
-export function PageIntro({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+const FAN = [MASTER_DESIGNS[3], MASTER_DESIGNS[0], MASTER_DESIGNS[5]];
+
+/** Three cards held like a hand of cards, moving gently. Decoration only. */
+export function CardFan({ className }: { className?: string }) {
   return (
-    <Container className="pb-8 pt-10 sm:pt-14">
-      {eyebrow && <p className="text-sm font-semibold uppercase tracking-wide text-primary">{eyebrow}</p>}
-      <h1 className="mt-2 max-w-3xl text-balance text-3xl leading-tight sm:text-5xl">{title}</h1>
-      {children && <div className="mt-4 max-w-2xl text-lg text-muted-foreground">{children}</div>}
-    </Container>
+    <div aria-hidden className={cx("relative", className)}>
+      {FAN.map((d, i) => (
+        <div
+          key={d.src}
+          className="float absolute left-1/2 top-4 w-36 sm:top-14 sm:w-44"
+          style={{ "--r": `${(i - 1) * 11}deg`, "--delay": `${i * -1700}ms`, marginLeft: `${(i - 1) * 5.2 - 5}rem`, zIndex: i === 1 ? 1 : 0 } as CSSProperties}
+        >
+          <ProductPhoto image={{ ...d, alt: "" }} className="shadow-2xl" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The dark top of a public page. `fan` adds the three cards on a computer. */
+export function PageIntro({ eyebrow, title, fan, children }: { eyebrow?: string; title: string; fan?: boolean; children?: ReactNode }) {
+  return (
+    <div className="stage mb-8">
+      <div aria-hidden className="stage-dots" />
+      <Container className={cx("pb-12 pt-12 sm:pb-16 sm:pt-20", fan && "relative lg:pr-[26rem]")}>
+        {fan && <CardFan className="!absolute bottom-0 right-6 top-0 hidden w-96 lg:block" />}
+        {eyebrow && <p className="text-sm font-semibold uppercase tracking-[0.18em] text-sky-blue">{eyebrow}</p>}
+        <h1 className="mt-3 max-w-3xl text-balance text-4xl leading-tight sm:text-6xl">{title}</h1>
+        {children && <div className="mt-5 max-w-2xl text-lg text-muted-foreground">{children}</div>}
+      </Container>
+    </div>
   );
 }
 
@@ -36,11 +64,15 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cx("scroll-mt-20 py-12 sm:py-16", muted && "border-y border-border/70 bg-muted/50")}>
+    <section id={id} className={cx("scroll-mt-20 py-14 sm:py-20", muted && "border-y border-border/70 bg-muted/50")}>
       <Container>
-        {title && <h2 className="text-balance text-2xl sm:text-3xl">{title}</h2>}
-        {intro && <div className="mt-3 max-w-2xl text-muted-foreground">{intro}</div>}
-        <div className={cx(title || intro ? "mt-8" : undefined)}>{children}</div>
+        {(title || intro) && (
+          <Reveal>
+            {title && <h2 className="text-balance text-3xl sm:text-[2.6rem] sm:leading-tight">{title}</h2>}
+            {intro && <div className="mt-3 max-w-2xl text-lg text-muted-foreground">{intro}</div>}
+          </Reveal>
+        )}
+        <div className={cx(title || intro ? "mt-9" : undefined)}>{children}</div>
       </Container>
     </section>
   );
@@ -71,17 +103,39 @@ export function Price({ product, size = "md" }: { product: Product; size?: "md" 
   );
 }
 
+/** Where the white QR box is on each product picture: [x, y, width, height] as parts of the picture. */
+const QR_BOX: Record<string, readonly number[]> = {
+  ...Object.fromEntries(CARD_TEMPLATES.flatMap((t) => (t.image ? [[t.image.src, t.qrBox]] : []))),
+  "/products/business-card.webp": [0.672, 0.355, 0.246, 0.39],
+  "/products/menu-card-purple.webp": [0.235, 0.405, 0.53, 0.335],
+};
+const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
+
+/** The sample QR code (a working one) in the empty box of a product picture. Not on paper: the booklet is printed from any address. */
+export function SampleQr({ src }: { src: string }) {
+  const box = QR_BOX[src];
+  if (!box) return null;
+  const [x, y, w, h] = box;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a small SVG of our own, nothing to optimise
+    <img src="/sample-qr.svg" alt="" aria-hidden className="absolute object-contain p-[2%] print:hidden" style={{ left: pct(x), top: pct(y), width: pct(w), height: pct(h) }} />
+  );
+}
+
 export function ProductPhoto({ image, className, priority }: { image: ProductImage; className?: string; priority?: boolean }) {
   return (
-    <Image
-      src={image.src}
-      alt={image.alt}
-      width={image.width}
-      height={image.height}
-      sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, 90vw"
-      preload={priority}
-      className={cx("h-auto w-full rounded-2xl", className)}
-    />
+    <div className={cx("relative h-fit overflow-hidden rounded-2xl", className)}>
+      <Image
+        src={image.src}
+        alt={image.alt}
+        width={image.width}
+        height={image.height}
+        sizes="(min-width: 1024px) 320px, (min-width: 640px) 45vw, 90vw"
+        preload={priority}
+        className="h-auto w-full"
+      />
+      <SampleQr src={image.src} />
+    </div>
   );
 }
 
@@ -106,7 +160,11 @@ export function MagicCardMock({ className }: { className?: string }) {
           <p className="whitespace-nowrap text-[5cqw] text-white/80">Your colours · Your links</p>
         </div>
         <div className="flex w-full items-center justify-center gap-[6cqw]">
-          <div className="grid size-[38cqw] place-items-center rounded-[4cqw] bg-white text-[6cqw] font-semibold text-deep-blue">QR</div>
+          <div className="grid size-[38cqw] place-items-center rounded-[4cqw] bg-white text-[6cqw] font-semibold text-deep-blue">
+            <span className="hidden print:inline">QR</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG of our own */}
+            <img src="/sample-qr.svg" alt="" className="w-full p-[3cqw] print:hidden" />
+          </div>
           <div className="text-center text-[5cqw] leading-tight">
             <NfcIcon className="mx-auto mb-[2cqw] size-[13cqw]" />
             Tap your
@@ -144,9 +202,15 @@ export function CheckList({ items, className }: { items: string[]; className?: s
 /** A product tile: photo, name, price and the two actions every product has (details and order). */
 export function ProductCard({ product, showDetails = true }: { product: Product; showDetails?: boolean }) {
   return (
-    <Card className="flex flex-col overflow-hidden p-5">
-      <div className="mx-auto w-full max-w-60">
-        <ProductVisual product={product} />
+    <Card className="group flex h-full flex-col overflow-hidden rounded-3xl p-5 transition-[box-shadow,border-color] duration-300 hover:border-primary/50 hover:shadow-[0_24px_60px_-24px_var(--electric-blue)]">
+      <div className="grid h-80 place-items-center rounded-2xl bg-gradient-to-b from-muted to-transparent p-5">
+        <Tilt className={product.image && product.image.width > product.image.height ? "w-full max-w-64" : "w-[11.5rem]"}>
+          <Morph name={`product-${product.slug}`}>
+            <div className="shine rounded-2xl shadow-xl">
+              <ProductVisual product={product} />
+            </div>
+          </Morph>
+        </Tilt>
       </div>
       <p className="mt-5 text-sm font-semibold text-primary">{product.kind}</p>
       <h3 className="mt-1 font-display text-xl">{product.name}</h3>
@@ -173,13 +237,15 @@ export function Steps({ steps }: { steps: { title: string; text: string }[] }) {
   return (
     <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
       {steps.map((s, i) => (
-        <li key={s.title} className="rounded-2xl border border-border bg-card p-4">
-          <span className="grid size-8 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+        <Reveal as="li" key={s.title} delay={i * 90} className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:block sm:p-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-gradient font-display text-white shadow-[0_6px_18px_-4px_var(--electric-blue)]">
             {i + 1}
           </span>
-          <p className="mt-3 font-semibold">{s.title}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
-        </li>
+          <div>
+            <p className="font-semibold sm:mt-4">{s.title}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground sm:mt-1">{s.text}</p>
+          </div>
+        </Reveal>
       ))}
     </ol>
   );
@@ -187,39 +253,50 @@ export function Steps({ steps }: { steps: { title: string; text: string }[] }) {
 
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <div className="divide-y divide-border rounded-2xl border border-border bg-card">
+    <Reveal className="divide-y divide-border rounded-3xl border border-border bg-card">
       {items.map((f) => (
-        <details key={f.q} className="group p-5">
+        <details key={f.q} className="faq group p-5 sm:px-7">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
             {f.q}
-            <span aria-hidden className="text-xl text-primary transition-transform group-open:rotate-45">
+            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xl leading-none text-primary transition-transform duration-300 group-open:rotate-45">
               +
             </span>
           </summary>
-          <p className="mt-3 text-muted-foreground">{f.a}</p>
+          <p className="max-w-3xl pt-3 text-muted-foreground">{f.a}</p>
         </details>
       ))}
-    </div>
+    </Reveal>
   );
 }
 
-/** Closing call to action on the brand gradient. */
-export function CtaBand({ title, text, href = "/order", label = "Order now" }: { title: string; text: string; href?: string; label?: string }) {
+/** Closing call to action, with a fan of cards or the one product it is about. */
+export function CtaBand({ title, text, href = "/order", label = "Order now", image }: { title: string; text: string; href?: string; label?: string; image?: ProductImage }) {
   return (
     <section className="py-12 sm:py-16">
       <Container>
-        <div className="flex flex-col items-start gap-5 rounded-3xl bg-brand-gradient p-8 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
-          <div>
-            <h2 className="text-balance text-2xl sm:text-3xl">{title}</h2>
-            <p className="mt-2 max-w-xl text-white/85">{text}</p>
+        <Reveal from="zoom" loop>
+          <div className="relative isolate grid items-center gap-4 overflow-hidden rounded-[2rem] bg-brand-gradient px-7 pt-10 text-white sm:grid-cols-[1.2fr_1fr] sm:px-12 sm:pt-0">
+            <div className="sm:py-16">
+              <h2 className="text-balance text-3xl leading-tight sm:text-5xl">{title}</h2>
+              <p className="mt-4 max-w-md text-lg text-white/85">{text}</p>
+              <Link
+                href={href}
+                className="press mt-7 inline-flex h-13 items-center rounded-xl bg-white px-8 font-semibold text-deep-blue shadow-lg hover:bg-mist"
+              >
+                {label}
+              </Link>
+            </div>
+            {image ? (
+              <div aria-hidden className={cx("mx-auto pb-10 sm:py-10", image.width > image.height ? "w-72 max-w-full" : "w-44")}>
+                <div className="float" style={{ "--r": "4deg" } as CSSProperties}>
+                  <ProductPhoto image={{ ...image, alt: "" }} className="shadow-2xl" />
+                </div>
+              </div>
+            ) : (
+              <CardFan className="h-56 sm:h-full sm:min-h-80" />
+            )}
           </div>
-          <Link
-            href={href}
-            className="inline-flex h-11 shrink-0 items-center rounded-xl bg-white px-6 text-sm font-semibold text-deep-blue shadow-sm hover:bg-mist"
-          >
-            {label}
-          </Link>
-        </div>
+        </Reveal>
       </Container>
     </section>
   );

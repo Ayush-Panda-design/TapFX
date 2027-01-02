@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { MenuScreen, PhoneBand } from "@/components/home/phone";
 import { Section } from "@/components/marketing";
 import { InfoTable, ProductPage } from "@/components/product-page";
 import { productBySlug } from "@/lib/catalog";
+import { PHOTOS } from "@/lib/photos";
 
 export const metadata: Metadata = {
   title: "Free digital menu with QR code for restaurants and cafés",
@@ -16,6 +18,7 @@ export default function DigitalMenuPage() {
   return (
     <ProductPage
       product={product}
+      photo={PHOTOS.restaurant}
       freeAction={{ href: "/my-cards/new/menu", label: "Make your free menu" }}
       title="Your menu on every guest's phone"
       intro={
@@ -48,6 +51,12 @@ export default function DigitalMenuPage() {
         },
       ]}
     >
+      <PhoneBand
+        title="What your guests see"
+        label="A sample smart menu with dish photos and prices on a phone"
+        screen={<MenuScreen />}
+        items={["Dish photos, prices and veg or non-veg marks", "Search, categories and a language choice", "Sold out dishes marked from your own phone", "No app and no login"]}
+      />
       <Section title="Three levels of the menu">
         <InfoTable
           caption="Menu levels: what the owner gets, what the guest can do, and the cost"

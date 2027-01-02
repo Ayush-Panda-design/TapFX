@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageMain } from "@/components/motion/page-main";
 import { PageIntro, Section } from "@/components/marketing";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Card, LinkButton } from "@/components/ui";
@@ -21,7 +22,7 @@ export default function ContactPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <PageMain>
         <PageIntro eyebrow="Contact" title={`Talk to ${BRAND.name}`}>
           Questions about a card, an order or your account? We are happy to help.
         </PageIntro>
@@ -53,7 +54,7 @@ export default function ContactPage() {
             </LinkButton>
           </div>
         </Section>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

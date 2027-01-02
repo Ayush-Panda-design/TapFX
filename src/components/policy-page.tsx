@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageMain } from "@/components/motion/page-main";
 import { PageIntro, Prose } from "./marketing";
 import { SiteFooter, SiteHeader } from "./site-header";
 
@@ -9,12 +10,12 @@ export function PolicyPage({ title, children }: { title: string; children: React
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
+      <PageMain>
         <PageIntro eyebrow="Policies" title={title}>
           <p className="text-base">Last updated: {POLICIES_UPDATED}</p>
         </PageIntro>
         <Prose>{children}</Prose>
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { PhoneBand, ProfileScreen } from "@/components/home/phone";
 import { Section } from "@/components/marketing";
 import { InfoTable, ProductPage } from "@/components/product-page";
 import { productBySlug } from "@/lib/catalog";
+import { PHOTOS } from "@/lib/photos";
 
 export const metadata: Metadata = {
   title: "Free digital business card with QR code and NFC",
@@ -16,6 +18,7 @@ export default function BusinessCardPage() {
   return (
     <ProductPage
       product={product}
+      photo={PHOTOS.handshake}
       freeAction={{ href: "/my-cards/new/business", label: "Make your free card" }}
       title="A business card people actually keep"
       intro={
@@ -31,6 +34,12 @@ export default function BusinessCardPage() {
         { title: "They save you", text: "Your contact is saved in one tap" },
       ]}
     >
+      <PhoneBand
+        title="One tap, and you are in their phone"
+        label="A sample business card page with a Save contact button on a phone"
+        screen={<ProfileScreen />}
+        items={["Save contact adds your details to their phone book", "Call, WhatsApp, email and website in one place", "Change your details any time, the QR code stays the same"]}
+      />
       <Section title="Online profile or printed card">
         <InfoTable
           caption="Digital business card compared with the printed card"

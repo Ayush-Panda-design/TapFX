@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Morph, PageMain } from "@/components/motion/page-main";
+import { Reveal } from "@/components/motion/reveal";
+import { Tilt } from "@/components/motion/tilt";
 import { CheckIcon, CheckList, CtaBand, PageIntro, Price, ProductPhoto, ProductVisual, Section, Steps } from "@/components/marketing";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { LinkButton } from "@/components/ui";
@@ -48,8 +51,8 @@ export default function CardsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1">
-        <PageIntro eyebrow="TapFX Cards" title="One tap. The right page.">
+      <PageMain>
+        <PageIntro eyebrow="TapFX Cards" title="One tap. The right page." fan>
           Every TapFX card has an NFC chip and a dynamic QR code. Nobody needs an app, and you can change where the card goes
           at any time.
         </PageIntro>
@@ -71,11 +74,15 @@ export default function CardsPage() {
 
         <Section id="designs" title="Master card designs" intro="Classic blue, classic gold, or one of our Edition artworks.">
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {MASTER_DESIGNS.map((d) => (
-              <li key={d.src}>
-                <ProductPhoto image={d} className="shadow-md" />
+            {MASTER_DESIGNS.map((d, i) => (
+              <Reveal as="li" from="zoom" delay={(i % 4) * 80} key={d.src}>
+                <Tilt>
+                  <div className="shine rounded-2xl shadow-lg">
+                    <ProductPhoto image={d} />
+                  </div>
+                </Tilt>
                 <p className="mt-2 text-center text-sm text-muted-foreground">{d.alt.replace(/^Master card( Edition design)?,?:? ?/, "")}</p>
-              </li>
+              </Reveal>
             ))}
           </ul>
         </Section>
@@ -128,7 +135,7 @@ export default function CardsPage() {
         </Section>
 
         <CtaBand title="Not sure which card to choose?" text="Read the TapFX Booklet for a quick overview, or ask us." href="/booklet" label="Open booklet" />
-      </main>
+      </PageMain>
       <SiteFooter />
     </>
   );
@@ -140,7 +147,13 @@ function CardSection({ card, muted }: { card: Product; muted: boolean }) {
     <Section id={card.slug} muted={muted}>
       <div className="grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-12">
         <div className="mx-auto w-full max-w-64">
-          <ProductVisual product={card} className="shadow-lg" />
+          <Tilt className="lg:sticky lg:top-24">
+            <Morph name={`product-${card.slug}`}>
+              <div className="shine rounded-2xl shadow-2xl">
+                <ProductVisual product={card} />
+              </div>
+            </Morph>
+          </Tilt>
         </div>
         <div>
           <p className="text-sm font-semibold text-primary">{card.kind}</p>

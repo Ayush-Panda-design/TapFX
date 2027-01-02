@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { PageMain } from "@/components/motion/page-main";
 import {
   CheckList,
   Container,
@@ -36,7 +37,7 @@ export default function BookletPage() {
       <div className="print:hidden">
         <SiteHeader />
       </div>
-      <main className="flex-1 print:text-[11pt]">
+      <PageMain className="flex-1 print:text-[11pt]">
         <Container className="max-w-3xl pb-16 pt-8 sm:pt-12">
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
             <p className="text-sm font-semibold uppercase tracking-wide text-primary">
@@ -135,7 +136,7 @@ export default function BookletPage() {
             </p>
           </section>
         </Container>
-      </main>
+      </PageMain>
       <div className="print:hidden">
         <SiteFooter />
       </div>
