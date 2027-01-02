@@ -99,7 +99,7 @@ export default async function AdminCardPage({ params }: { params: Promise<{ id: 
                 <div className="flex flex-wrap gap-2">
                   <LinkButton href={`/admin/cards/${card.id}/page`}>{published ? "Edit multi-link page" : "Set up multi-link page"}</LinkButton>
                   {card.opens === "page" && card.state === "active" && (
-                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">
                       View page ↗
                     </a>
                   )}

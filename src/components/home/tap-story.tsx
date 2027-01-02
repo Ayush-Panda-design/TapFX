@@ -32,7 +32,7 @@ export function TapStory({ steps }: { steps: { title: string; text: string; scen
           ))}
           <div className="mt-6 flex justify-center gap-2">
             {steps.map((s, i) => (
-              <span key={s.title} className={`h-1.5 rounded-full transition-all duration-500 ${i === active ? "w-10 bg-sky-blue" : "w-3 bg-white/25"}`} />
+              <span key={s.title} className={`h-1.5 rounded-full transition-all duration-500 ${i === active ? "w-10 bg-rose" : "w-3 bg-white/25"}`} />
             ))}
           </div>
         </div>
@@ -41,7 +41,7 @@ export function TapStory({ steps }: { steps: { title: string; text: string; scen
         {steps.map((s, i) => (
           <li key={s.title} className={`transition-opacity duration-500 lg:flex lg:min-h-[58vh] lg:flex-col lg:justify-center ${i === active ? "" : "story-dim"}`}>
             <div className="mb-5 rounded-3xl border border-white/10 bg-white/5 p-4 lg:hidden">{s.scene}</div>
-            <p className="font-display text-6xl text-sky-blue lg:text-8xl">{i + 1}</p>
+            <p className="font-display text-6xl text-rose lg:text-8xl">{i + 1}</p>
             <h3 className="mt-2 font-display text-3xl lg:text-4xl">{s.title}</h3>
             <p className="mt-3 max-w-md text-lg text-white/75">{s.text}</p>
           </li>

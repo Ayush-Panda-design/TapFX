@@ -18,7 +18,7 @@ export function MonthPicker({ month, options, hidden }: { month: string; options
         ))}
       </Select>
       <noscript>
-        <button className="h-10 rounded-xl border border-border px-4 text-sm font-medium">Show</button>
+        <button className="h-10 rounded-full border border-border px-4 text-sm font-medium">Show</button>
       </noscript>
     </form>
   );

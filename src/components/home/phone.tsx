@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { PlatformIcon } from "@/components/link-page/icons";
-import { CheckList, Container, NfcIcon } from "@/components/marketing";
+import { CheckList, Container } from "@/components/marketing";
 import { Reveal } from "@/components/motion/reveal";
 import { DISHES } from "@/lib/photos";
 
@@ -14,57 +14,6 @@ export function Phone({ className = "", children }: { className?: string; childr
       <div className="relative aspect-[9/18.6] overflow-hidden rounded-[13cqw] border-[2.4cqw] border-night bg-white text-black shadow-2xl ring-1 ring-white/25">
         <div aria-hidden className="absolute left-1/2 top-[2.4cqw] z-10 h-[5.4cqw] w-[26cqw] -translate-x-1/2 rounded-full bg-black" />
         {children}
-      </div>
-    </div>
-  );
-}
-
-const LINKS = [
-  { icon: "google_review", label: "Review us on Google" },
-  { icon: "whatsapp", label: "WhatsApp" },
-  { icon: "instagram", label: "Instagram" },
-  { icon: "upi", label: "Pay by UPI" },
-  { icon: "menu", label: "See the menu" },
-];
-
-/** What a tap opens: a sample of an owner's page. `loop` plays it in time with the card in the hero. */
-export function LinkPageScreen({ loop }: { loop?: boolean }) {
-  const item = loop ? "tap-item" : "";
-  return (
-    <div className="flex h-full flex-col items-center bg-gradient-to-b from-deep-blue to-electric-blue px-[6cqw] pt-[15cqw] text-white">
-      <div className={`grid size-[22cqw] place-items-center rounded-full bg-white font-display text-[10cqw] text-electric-blue ${item}`} style={step(0)}>
-        SC
-      </div>
-      <p className={`mt-[3cqw] font-display text-[8cqw] leading-tight ${item}`} style={step(1)}>
-        Sample Café
-      </p>
-      <p className={`text-[4.6cqw] text-white/80 ${item}`} style={step(1)}>
-        Coffee, snacks and smiles
-      </p>
-      <ul className="mt-[6cqw] w-full space-y-[3cqw]">
-        {LINKS.map((l, i) => (
-          <li key={l.icon} style={step(i + 2)} className={`flex h-[14.5cqw] items-center gap-[3cqw] rounded-[4cqw] bg-white px-[4cqw] text-[5cqw] font-semibold text-black ${item}`}>
-            <span className="grid size-[7cqw] shrink-0 place-items-center [&_svg]:size-full">
-              <PlatformIcon platform={l.icon} mono="#000000" />
-            </span>
-            {l.label}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function WaitingScreen() {
-  return (
-    <div className="tap-wait absolute inset-0 grid place-items-center bg-night-deep text-center text-white">
-      <div>
-        <NfcIcon className="mx-auto size-[26cqw] text-sky-blue" />
-        <p className="mt-[4cqw] font-display text-[9cqw] leading-tight">
-          Tap
-          <br />
-          the card
-        </p>
       </div>
     </div>
   );
@@ -98,7 +47,7 @@ export function MenuScreen() {
                 <p className="text-[5.4cqw] font-semibold leading-tight">{d.name}</p>
                 <p className="text-[3.8cqw] text-black/60">{d.part}</p>
               </div>
-              <p className="text-[5.4cqw] font-bold text-electric-blue">₹{d.price}</p>
+              <p className="text-[5.4cqw] font-bold text-crimson">₹{d.price}</p>
             </div>
           </li>
         ))}
@@ -120,13 +69,13 @@ export function ProfileScreen() {
     <div className="h-full bg-white">
       <div className="h-[42cqw] bg-brand-gradient" />
       <div className="-mt-[15cqw] px-[6cqw] text-center">
-        <div className="mx-auto grid size-[30cqw] place-items-center rounded-full border-[1.6cqw] border-white bg-mist font-display text-[12cqw] text-electric-blue">YN</div>
+        <div className="mx-auto grid size-[30cqw] place-items-center rounded-full border-[1.6cqw] border-white bg-petal font-display text-[12cqw] text-crimson">YN</div>
         <p className="mt-[3cqw] font-display text-[9cqw] leading-tight">Your Name</p>
-        <p className="text-[4.8cqw] text-electric-blue">Your job title</p>
-        <p className="pop mt-[5cqw] rounded-[4cqw] bg-electric-blue py-[4cqw] text-[5.2cqw] font-semibold text-white">Save contact</p>
+        <p className="text-[4.8cqw] text-crimson">Your job title</p>
+        <p className="pop mt-[5cqw] rounded-[4cqw] bg-crimson py-[4cqw] text-[5.2cqw] font-semibold text-white">Save contact</p>
         <ul className="mt-[3cqw] space-y-[2.6cqw] text-left">
           {CONTACT_ROWS.map((r, i) => (
-            <li key={r.icon} style={step(i + 1)} className="pop flex h-[13cqw] items-center gap-[3cqw] rounded-[4cqw] bg-mist px-[4cqw] text-[4.6cqw] font-medium">
+            <li key={r.icon} style={step(i + 1)} className="pop flex h-[13cqw] items-center gap-[3cqw] rounded-[4cqw] bg-petal px-[4cqw] text-[4.6cqw] font-medium">
               <span className="grid size-[6cqw] shrink-0 place-items-center [&_svg]:size-full">
                 <PlatformIcon platform={r.icon} mono="#000000" />
               </span>
@@ -142,7 +91,7 @@ export function ProfileScreen() {
 /** A phone beside its explanation, on the dark stage. */
 export function PhoneBand({ title, label, items, screen }: { title: string; label: string; items: string[]; screen: ReactNode }) {
   return (
-    <section className="stage py-14 sm:py-20">
+    <section className="stage mx-3 my-6 rounded-[2.5rem] py-14 sm:mx-6 sm:rounded-[3.5rem] sm:py-20">
       <div aria-hidden className="stage-dots" />
       <Container className="grid items-center gap-12 md:grid-cols-2">
         <Reveal from="left" loop className="mx-auto w-60 sm:w-64">
@@ -151,7 +100,7 @@ export function PhoneBand({ title, label, items, screen }: { title: string; labe
           </div>
         </Reveal>
         <Reveal from="right">
-          <h2 className="text-balance text-3xl sm:text-5xl sm:leading-tight">{title}</h2>
+          <h2 className="headline text-balance text-3xl sm:text-5xl sm:leading-[1.1]">{title}</h2>
           <CheckList items={items} className="mt-6 text-lg" />
         </Reveal>
       </Container>

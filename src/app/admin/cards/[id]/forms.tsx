@@ -18,7 +18,7 @@ export function LinkForm({ id, link }: { id: string; link: string }) {
           {pending ? "Saving…" : "Save link"}
         </Button>
         {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+          <a href={link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">
             Test link ↗
           </a>
         )}

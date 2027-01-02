@@ -66,9 +66,9 @@ export function AiDemo() {
           {!done && <span className="ml-0.5 inline-block h-[1.1em] w-0.5 translate-y-[0.2em] animate-pulse bg-primary" />}
         </p>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className={`rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition duration-500 ${done ? "" : "opacity-40"}`}>Copy and open Google</span>
-        <button type="button" onClick={() => setRun((r) => r + 1)} className="press rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-muted">
+        <button type="button" onClick={() => setRun((r) => r + 1)} className="press rounded-full px-3 py-2 text-sm font-medium text-primary hover:bg-muted">
           Play again
         </button>
       </div>

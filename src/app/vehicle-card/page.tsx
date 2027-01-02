@@ -18,7 +18,7 @@ export default function VehicleCardPage() {
     <ProductPage
       product={product}
       photo={PHOTOS.car}
-      title="Reachable when it matters. Private all the time."
+      title="Reachable when it matters. *Private* all the time."
       intro={
         <p>
           A sticker or card on your car, bike or scooter. Anyone can scan it to message you, call you or alert you, and they

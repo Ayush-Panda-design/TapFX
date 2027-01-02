@@ -80,7 +80,7 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
                     </LinkButton>
                   )}
                   {card.opens === "page" && (
-                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">
                       Open {what} ↗
                     </a>
                   )}
@@ -98,7 +98,7 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
                     </LinkButton>
                   )}
                   {card.opens === "page" && (
-                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+                    <a href={pageLink(card)} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">
                       View my page ↗
                     </a>
                   )}
@@ -123,7 +123,7 @@ export default async function MyCardPage({ params, searchParams }: PageProps<"/m
           <div className="mx-auto w-44 rounded-xl bg-white p-2 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
           <p className="font-mono text-xs break-all">{link}</p>
           <div className="flex flex-col gap-2">
-            <a href={`/my-cards/${card.serial}/qr`} download className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
+            <a href={`/my-cards/${card.serial}/qr`} download className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover">
               Download QR
             </a>
             <CopyLink link={link} />

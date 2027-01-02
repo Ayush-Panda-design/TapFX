@@ -20,7 +20,7 @@ export default function DigitalMenuPage() {
       product={product}
       photo={PHOTOS.restaurant}
       freeAction={{ href: "/my-cards/new/menu", label: "Make your free menu" }}
-      title="Your menu on every guest's phone"
+      title="Your menu on *every guest's* phone"
       intro={
         <p>
           A restaurant, café or food shop shows its menu on each guest&apos;s own phone. The guest scans a QR code: no app and no

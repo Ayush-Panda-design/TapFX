@@ -47,7 +47,7 @@ export default async function PlatformsPage() {
               <input type="hidden" name="id" value={p.id} />
               <input type="hidden" name="hidden" value={p.hidden ? "0" : "1"} />
               <span className={`text-sm ${p.hidden ? "text-danger" : "text-success"}`}>{p.hidden ? "Hidden" : "Offered"}</span>
-              <button type="submit" className="h-9 cursor-pointer rounded-lg border border-border px-3 text-sm hover:bg-muted">
+              <button type="submit" className="h-9 cursor-pointer rounded-full border border-border px-3 text-sm hover:bg-muted">
                 {p.hidden ? "Offer again" : "Hide"}
               </button>
             </form>

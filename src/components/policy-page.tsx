@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageMain } from "@/components/motion/page-main";
-import { PageIntro, Prose } from "./marketing";
+import { Prose } from "./marketing";
+import { PageIntro } from "./stands";
 import { SiteFooter, SiteHeader } from "./site-header";
 
 /** Date shown on the policy pages. Change it whenever a policy's wording changes. */

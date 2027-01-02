@@ -62,7 +62,7 @@ export default async function AdminCardsPage({ searchParams }: PageProps<"/admin
             ))}
           </Select>
         )}
-        <button className="h-10 cursor-pointer rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">Search</button>
+        <button className="h-10 cursor-pointer rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">Search</button>
       </form>
 
       <Card className="overflow-hidden">

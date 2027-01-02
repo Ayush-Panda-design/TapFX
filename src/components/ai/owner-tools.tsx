@@ -52,7 +52,7 @@ export function ReplyHelper({ cardId, profile, languages, open, lockedReason }: 
       <Field label="Customer review">
         <Textarea value={review} onChange={(e) => setReview(e.target.value)} rows={4} maxLength={AI_LIMITS.review} placeholder="Paste the review here" disabled={!open} />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Stars they gave">
           <Select value={stars} onChange={(e) => setStars(Number(e.target.value))} disabled={!open}>
             {[5, 4, 3, 2, 1].map((n) => (

@@ -48,7 +48,7 @@ export default function BookletPage() {
             </LinkButton>
           </div>
 
-          <header className="mt-6 rounded-3xl bg-black p-8 text-white print:mt-0">
+          <header className="mt-6 rounded-[2rem] bg-night p-8 text-white print:mt-0">
             <Image
               src={LOGO.full.onDark}
               alt={BRAND.name}

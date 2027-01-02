@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageMain } from "@/components/motion/page-main";
-import { PageIntro, Section } from "@/components/marketing";
+import { Section } from "@/components/marketing";
+import { PageIntro } from "@/components/stands";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Card, LinkButton } from "@/components/ui";
 import { BRAND, CONTACT } from "@/lib/brand";
@@ -23,7 +24,7 @@ export default function ContactPage() {
     <>
       <SiteHeader />
       <PageMain>
-        <PageIntro eyebrow="Contact" title={`Talk to ${BRAND.name}`}>
+        <PageIntro eyebrow="Contact" title={`Talk to *${BRAND.name}*`}>
           Questions about a card, an order or your account? We are happy to help.
         </PageIntro>
         <Section>

@@ -3,9 +3,10 @@ import { Hero } from "@/components/home/hero";
 import { ChangeScene, CheckScene, OpenScene, SceneColours, TapScene } from "@/components/home/scenes";
 import { AiSection, BookletBand, DesignRow, MoreProducts, OpensStrip, Places } from "@/components/home/sections";
 import { TapStory } from "@/components/home/tap-story";
-import { Container, CtaBand, FaqList, ProductCard, Section } from "@/components/marketing";
+import { Container, CtaBand, FaqList, ProductCard, Section, SectionHead } from "@/components/marketing";
 import { PageMain } from "@/components/motion/page-main";
 import { Reveal } from "@/components/motion/reveal";
+import { Curve } from "@/components/scene";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { LinkButton } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
@@ -42,18 +43,16 @@ export default function Home() {
             ))}
           </div>
           <p className="mt-8 text-center">
-            <LinkButton href="/cards#compare" variant="ghost" className="text-base text-primary">
-              Compare all features <span aria-hidden>→</span>
+            <LinkButton href="/cards#compare" variant="ghost" arrow className="text-base text-primary">
+              Compare all features
             </LinkButton>
           </p>
         </Section>
 
-        <section className="stage py-16 sm:py-24">
+        <section className="stage mx-3 rounded-[2.5rem] py-16 sm:mx-6 sm:rounded-[3.5rem] sm:py-24">
           <SceneColours />
           <Container>
-            <Reveal>
-              <h2 className="text-3xl sm:text-5xl">How one tap works</h2>
-            </Reveal>
+            <SectionHead title="How one tap works" />
             <div className="mt-10">
               <TapStory steps={HOW_IT_WORKS} />
             </div>
@@ -64,17 +63,19 @@ export default function Home() {
           <Places />
         </Section>
 
-        <section className="overflow-hidden border-y border-border/70 bg-muted/50 py-14 sm:py-20">
+        <section className="relative isolate overflow-hidden bg-sand py-20 sm:py-32">
+          <Curve flip />
+          <Curve />
           <Container>
-            <Reveal className="flex flex-wrap items-end justify-between gap-5">
-              <div>
-                <h2 className="text-3xl sm:text-[2.6rem] sm:leading-tight">Pick your artwork</h2>
-                <p className="mt-3 max-w-2xl text-lg text-muted-foreground">Master cards come in classic blue, classic gold or one of our Edition designs.</p>
-              </div>
-              <LinkButton href="/cards#designs" variant="secondary">
-                See all designs
-              </LinkButton>
-            </Reveal>
+            <SectionHead
+              title="Pick your artwork"
+              intro="Master cards come in classic blue, classic gold or one of our Edition designs."
+              action={
+                <LinkButton href="/cards#designs" variant="secondary" arrow className="h-12 px-6">
+                  See all designs
+                </LinkButton>
+              }
+            />
           </Container>
           <div className="mt-8">
             <DesignRow />
