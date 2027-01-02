@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Morph, PageMain } from "@/components/motion/page-main";
 import { Reveal } from "@/components/motion/reveal";
 import { Tilt } from "@/components/motion/tilt";
-import { CheckIcon, CheckList, CtaBand, PageIntro, Price, ProductPhoto, ProductVisual, Section, Steps } from "@/components/marketing";
+import { CheckIcon, CheckList, CtaBand, Price, ProductPhoto, ProductVisual, Section, Steps } from "@/components/marketing";
+import { PageIntro } from "@/components/stands";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { LinkButton } from "@/components/ui";
 import { CARD_COMPARISON, CARDS, MASTER_DESIGNS, type Product } from "@/lib/catalog";
@@ -52,12 +53,12 @@ export default function CardsPage() {
     <>
       <SiteHeader />
       <PageMain>
-        <PageIntro eyebrow="TapFX Cards" title="One tap. The right page." fan>
+        <PageIntro eyebrow="TapFX Cards" title="One tap. *The right page.*" cards>
           Every TapFX card has an NFC chip and a dynamic QR code. Nobody needs an app, and you can change where the card goes
           at any time.
         </PageIntro>
 
-        <nav aria-label="Cards" className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pb-4 sm:px-6">
+        <nav aria-label="Cards" className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 py-6 sm:px-6">
           {CARDS.map((c) => (
             <LinkButton key={c.slug} href={`#${c.slug}`} variant="secondary">
               {c.name}
@@ -88,7 +89,7 @@ export default function CardsPage() {
         </Section>
 
         <Section id="compare" muted title="Compare the cards">
-          <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
+          <div className="relative overflow-x-auto rounded-3xl border border-border bg-card">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">Features of the Common, Master and Magic cards</caption>
               <thead>
@@ -147,7 +148,7 @@ function CardSection({ card, muted }: { card: Product; muted: boolean }) {
     <Section id={card.slug} muted={muted}>
       <div className="grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-12">
         <div className="mx-auto w-full max-w-64">
-          <Tilt className="lg:sticky lg:top-24">
+          <Tilt className="lg:sticky lg:top-28">
             <Morph name={`product-${card.slug}`}>
               <div className="shine rounded-2xl shadow-2xl">
                 <ProductVisual product={card} />
@@ -156,13 +157,13 @@ function CardSection({ card, muted }: { card: Product; muted: boolean }) {
           </Tilt>
         </div>
         <div>
-          <p className="text-sm font-semibold text-primary">{card.kind}</p>
-          <h2 className="mt-1 text-3xl">{card.name}</h2>
+          <p className="inline-block rounded-full bg-primary-soft px-4 py-1.5 text-sm font-semibold text-primary">{card.kind}</p>
+          <h2 className="mt-3 text-3xl sm:text-4xl">{card.name}</h2>
           <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{card.summary}</p>
           <CheckList items={card.highlights} className="mt-5" />
           <div className="mt-6 flex flex-wrap items-end gap-x-8 gap-y-4">
             <Price product={card} size="lg" />
-            <LinkButton href={`/order?product=${card.slug}`} className="h-12 px-8 text-base">
+            <LinkButton href={`/order?product=${card.slug}`} arrow className="h-12 px-8 text-base">
               Order {card.name}
             </LinkButton>
           </div>

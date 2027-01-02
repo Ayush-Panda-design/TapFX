@@ -1,89 +1,84 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"] *));
 
-/* Design tokens: every colour in the UI comes from here, so rebranding is a one-file change. */
+/*
+ * Design tokens: every colour in the UI comes from here, so rebranding is a one-file change.
+ * The theme is warm cream with deep crimson (chosen by the owner, January 2027). The logo files keep their own colours.
+ */
 :root {
-  /* TapFX brand colours (guide, page 3) */
-  --tap-black: #000000;
-  --electric-blue: #0047ff;
-  --sky-blue: #00a3ff;
-  --deep-blue: #010c88;
-  --mist: #eef3ff;
-  /* Shades of the brand blue for the dark stages, the phones and the drawings; the same in both themes. */
-  --night: #0a0f2e;
-  --night-deep: #050a26;
-  --night-line: #5b76d8;
-  --night-soft: #2b3a86;
-  --blue-pale: #c9d6ff;
+  --tap-black: #1b161a;
+  --ember: #b4264a;
+  --crimson: #8f1230;
+  --rose: #f08b9b;
+  --wine: #4a0716;
+  --petal: #f9e9e6;
+  /* Shades for the wine-coloured stages, the phones and the drawings; the same in both themes. */
+  --night: #2a0a12;
+  --night-deep: #1e060c;
+  --night-line: #b3566a;
+  --night-soft: #6d2536;
+  --blush: #eccfca;
   --menu-paper: #fff8f0;
-  /* Brand gradient: deep blue (start) to sky blue (end) */
-  --brand-gradient: linear-gradient(120deg, var(--deep-blue), var(--electric-blue) 55%, var(--sky-blue));
+  /* Brand gradient: wine (start) to a lighter crimson (end) */
+  --brand-gradient: linear-gradient(120deg, var(--wine), var(--crimson) 55%, #b4264a);
 
-  --background: #ffffff;
-  --foreground: #000000;
-  --card: #ffffff;
-  --muted: #eef3ff;
-  --muted-foreground: #4a5170;
-  --border: #d6dff7;
-  --primary: #0047ff;
-  --primary-hover: #010c88;
+  --background: #fcf6f0;
+  --foreground: #1b161a;
+  --card: #fffdfa;
+  --muted: #f5e9df;
+  --muted-foreground: #574c50;
+  --border: #ead9cd;
+  --primary: #8f1230;
+  --primary-hover: #6f0a22;
   --primary-foreground: #ffffff;
-  --primary-soft: #e3ebff;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
-  --success: #16a34a;
-  --success-soft: #f0fdf4;
-  --ring: #0047ff;
+  /* Crimson for words and lines: lighter than the buttons on the dark theme, to stay readable. */
+  --primary-ink: #8f1230;
+  --primary-soft: #f6dfdd;
+  --danger: #c2260f;
+  --danger-soft: #fdeee9;
+  --success: #1b7a3d;
+  --success-soft: #e9f5ea;
+  --ring: #8f1230;
   /* Report charts (sales and expenses), checked for colour-blind separation. */
-  --chart-sales: #0047ff;
-  --chart-expenses: #f47230;
+  --chart-sales: #8f1230;
+  --chart-expenses: #c98a34;
+  /* The soft shapes behind pages, and the stand the cards are shown on. */
+  --sand: #f7ece3;
+  --wave: #eedccd;
+  --wave-soft: #fffaf5;
+  --stand-top: #fdf3ea;
+  --stand-side: #dcc4b2;
+  --glow: rgb(143 18 48 / 0.28);
+  --warm-shadow: rgb(96 48 32 / 0.22);
 }
 
-/* Theme: follows the OS unless the user picked one (html[data-theme] is set by the toggle / boot script). */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --background: #000000;
-    --foreground: #ffffff;
-    --card: #0a0f2e;
-    --muted: #0f1640;
-    --muted-foreground: #a9b3d6;
-    --border: #1e2860;
-    --primary: #2e6bff;
-    --primary-hover: #0047ff;
-    --primary-foreground: #ffffff;
-    --primary-soft: #0a1a55;
-    --danger: #f87171;
-    --danger-soft: #2a1414;
-    --success: #4ade80;
-    --success-soft: #11230f;
-    --ring: #4d82ff;
-    --chart-sales: #2e6bff;
-    --chart-expenses: #e76624;
-    color-scheme: dark;
-  }
-  :root:not([data-theme="light"]) .theme-sun { display: inline; }
-  :root:not([data-theme="light"]) .theme-moon { display: none; }
-  :root:not([data-theme="light"]) .logo-on-dark { display: block; }
-  :root:not([data-theme="light"]) .logo-on-light { display: none; }
-}
-
+/* Theme: everyone starts in cream; the moon button switches to dark (html[data-theme], kept by the boot script). */
 :root[data-theme="dark"] {
-  --background: #000000;
-  --foreground: #ffffff;
-  --card: #0a0f2e;
-  --muted: #0f1640;
-  --muted-foreground: #a9b3d6;
-  --border: #1e2860;
-  --primary: #2e6bff;
-  --primary-hover: #0047ff;
+  --background: #150c0e;
+  --foreground: #fbf3ee;
+  --card: #221417;
+  --muted: #2e1b1f;
+  --muted-foreground: #cdb5b0;
+  --border: #472b30;
+  --primary: #c22f4b;
+  --primary-hover: #a81f3a;
   --primary-foreground: #ffffff;
-  --primary-soft: #0a1a55;
-  --danger: #f87171;
-  --danger-soft: #2a1414;
-  --success: #4ade80;
-  --success-soft: #11230f;
-  --ring: #4d82ff;
-  --chart-sales: #2e6bff;
-  --chart-expenses: #e76624;
+  --primary-ink: #f5909f;
+  --primary-soft: #42161f;
+  --danger: #ff8a75;
+  --danger-soft: #331812;
+  --success: #6fd08c;
+  --success-soft: #15271a;
+  --ring: #f5909f;
+  --chart-sales: #d9546c;
+  --chart-expenses: #e6bd7a;
+  --sand: #1d1113;
+  --wave: #2a181b;
+  --wave-soft: #20130f;
+  --stand-top: #3a2428;
+  --stand-side: #1f1214;
+  --glow: rgb(194 47 75 / 0.35);
+  --warm-shadow: rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
 
@@ -102,6 +97,24 @@
 :root[data-theme="light"] .logo-on-dark { display: none; }
 :root[data-theme="light"] .logo-on-light { display: block; }
 
+/* The wine-coloured panels are dark in both themes, so everything inside them uses dark colours. */
+.stage {
+  --background: #1e060c;
+  --foreground: #ffffff;
+  --card: var(--night);
+  --muted: #3c121d;
+  --muted-foreground: #e6ccc8;
+  --border: #6d2536;
+  --primary: #c22f4b;
+  --primary-hover: #a81f3a;
+  --primary-foreground: #ffffff;
+  --primary-ink: #f5909f;
+  --primary-soft: #42161f;
+  --success: #6fd08c;
+  --success-soft: #15271a;
+  --ring: #f5909f;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -113,6 +126,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
+  /* `text-primary` only: see --primary-ink. */
+  --text-color-primary: var(--primary-ink);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
@@ -123,17 +138,20 @@
   --color-nonveg: #b91c1c;
   --color-chart-sales: var(--chart-sales);
   --color-chart-expenses: var(--chart-expenses);
-  --color-electric-blue: var(--electric-blue);
-  --color-sky-blue: var(--sky-blue);
-  --color-deep-blue: var(--deep-blue);
-  --color-mist: var(--mist);
+  --color-crimson: var(--crimson);
+  --color-rose: var(--rose);
+  --color-wine: var(--wine);
+  --color-petal: var(--petal);
   --color-night: var(--night);
   --color-night-deep: var(--night-deep);
   --color-menu-paper: var(--menu-paper);
+  --color-sand: var(--sand);
+  --color-tap-black: var(--tap-black);
+  --color-blush: var(--blush);
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-montserrat), var(--font-poppins), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --radius-card: 1rem;
+  --radius-card: 1.5rem;
 }
 
 html {
@@ -146,7 +164,8 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Headlines: Montserrat ExtraBold Italic. Text and buttons: Poppins (guide, page 3). */
+/* Headlines: Montserrat ExtraBold Italic. Text and buttons: Poppins (guide, page 3). The largest headlines stand
+   upright (`.headline`) with one crimson word in italics. */
 @layer base {
   h1,
   h2 {
@@ -159,6 +178,14 @@ body {
   font-family: var(--font-display);
   font-weight: 800;
   font-style: italic;
+}
+.headline {
+  font-style: normal;
+  letter-spacing: -0.03em;
+}
+.headline em {
+  font-style: italic;
+  color: var(--primary-ink);
 }
 .bg-brand-gradient {
   background-image: var(--brand-gradient);
@@ -184,16 +211,17 @@ body {
 @media print {
   :root:root:root {
     --background: #ffffff;
-    --foreground: #000000;
+    --foreground: #1b161a;
     --card: #ffffff;
-    --muted: #eef3ff;
-    --muted-foreground: #4a5170;
-    --border: #d6dff7;
-    --primary: #0047ff;
+    --muted: #f8efe8;
+    --muted-foreground: #574c50;
+    --border: #ead9cd;
+    --primary: #8f1230;
     --primary-foreground: #ffffff;
-    --primary-soft: #e3ebff;
-    --success: #16a34a;
-    --success-soft: #f0fdf4;
+    --primary-ink: #8f1230;
+    --primary-soft: #f6dfdd;
+    --success: #1b7a3d;
+    --success-soft: #e9f5ea;
     color-scheme: light;
   }
   * {

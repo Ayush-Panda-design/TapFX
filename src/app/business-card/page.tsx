@@ -20,7 +20,7 @@ export default function BusinessCardPage() {
       product={product}
       photo={PHOTOS.handshake}
       freeAction={{ href: "/my-cards/new/business", label: "Make your free card" }}
-      title="A business card people actually keep"
+      title="A business card people *actually keep*"
       intro={
         <p>
           An online profile for a person or shop, with its own QR code and link. Anyone can make one for free; a printed NFC +

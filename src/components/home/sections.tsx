@@ -37,15 +37,15 @@ const OPENS = [
 /** A moving row of everything one tap can open. */
 export function OpensStrip() {
   return (
-    <section aria-label="What one tap can open" className="border-b border-white/10 bg-black py-6 text-white">
+    <section aria-label="What one tap can open" className="py-4">
       <Reveal from="none" loop className="marquee">
         <div className="marquee-row">
           {[0, 1].map((copy) => (
             <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0">
               {OPENS.map(([icon, label]) => (
-                <li key={icon} className="mx-5 flex items-center gap-3 whitespace-nowrap text-lg font-medium text-white/80">
-                  <span className="grid size-6 place-items-center [&_svg]:size-full">
-                    <PlatformIcon platform={icon} mono="#ffffff" />
+                <li key={icon} className="mx-2 flex items-center gap-3 whitespace-nowrap rounded-full border border-blush bg-white px-5 py-3 font-medium text-tap-black">
+                  <span className="grid size-5 place-items-center [&_svg]:size-full">
+                    <PlatformIcon platform={icon} mono="#000000" />
                   </span>
                   {label}
                 </li>
@@ -71,9 +71,9 @@ export function Places() {
     // On a phone the places are swiped sideways; from there up they are a grid.
     <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:auto-rows-[15rem] sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:auto-rows-[16rem] lg:grid-cols-4">
       {PLACES.map((p, i) => (
-        <Reveal as="li" from="zoom" delay={i * 80} key={p.title} className={`group relative isolate h-80 w-[78vw] shrink-0 snap-start overflow-hidden rounded-3xl bg-black text-white sm:h-auto sm:w-auto ${p.box}`}>
+        <Reveal as="li" from="zoom" delay={i * 80} key={p.title} className={`group relative isolate h-80 w-[78vw] shrink-0 snap-start overflow-hidden rounded-[2rem] bg-night text-white sm:h-auto sm:w-auto ${p.box}`}>
           <Backdrop photo={p.photo} sizes={p.sizes} className="transition-transform duration-700 group-hover:scale-105" />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-night-deep/90 via-night-deep/25 to-transparent" />
           <div className="flex h-full flex-col justify-end p-6">
             <h3 className="font-display text-2xl sm:text-3xl">{p.title}</h3>
             <p className="mt-1 max-w-sm text-white/85">{p.text}</p>
@@ -108,8 +108,10 @@ export function AiSection() {
   return (
     <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
       <Reveal from="left">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">Master and Magic cards</p>
-        <h2 className="mt-3 text-balance text-3xl sm:text-5xl sm:leading-tight">Happy customers often don&apos;t know what to write</h2>
+        <p className="inline-block rounded-full bg-primary-soft px-4 py-1.5 text-sm font-semibold text-primary">Master and Magic cards</p>
+        <h2 className="headline mt-4 text-balance text-3xl sm:text-5xl sm:leading-[1.1]">
+          Happy customers often <em>don&apos;t know</em> what to write
+        </h2>
         <p className="mt-5 text-lg text-muted-foreground">
           They tap what stood out, and AI suggests a short draft. They change it to their own words and post it on Google themselves.
         </p>
@@ -121,7 +123,7 @@ export function AiSection() {
             "Magic cards also write in your customers' language",
           ]}
         />
-        <LinkButton href="/cards#master" variant="secondary" className="mt-8 h-12 px-6 text-base">
+        <LinkButton href="/cards#master" variant="secondary" arrow className="mt-8 h-12 px-6 text-base">
           See the Master card
         </LinkButton>
       </Reveal>
@@ -134,7 +136,7 @@ export function AiSection() {
 
 function Panel({ photo, shade, className = "", children }: { photo: ProductImage; shade: string; className?: string; children: ReactNode }) {
   return (
-    <div className={`stage group h-full rounded-[2rem] before:hidden after:hidden ${className}`}>
+    <div className={`stage group h-full rounded-[2.5rem] before:hidden after:hidden ${className}`}>
       <Backdrop photo={photo} sizes="(min-width: 1024px) 1150px, 100vw" />
       <div aria-hidden className={`absolute inset-0 -z-10 ${shade}`} />
       {children}
@@ -163,10 +165,10 @@ export function MoreProducts() {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Reveal loop className="lg:col-span-2">
-        <Panel photo={PHOTOS.restaurant} shade="bg-gradient-to-t from-black via-black/75 to-black/40 md:bg-gradient-to-r md:from-black/95 md:via-black/70 md:to-black/10">
+        <Panel photo={PHOTOS.restaurant} shade="bg-gradient-to-t from-night-deep via-night-deep/80 to-night-deep/40 md:bg-gradient-to-r md:from-night-deep/95 md:via-night/75 md:to-wine/15">
           <div className="grid items-center gap-8 px-6 pt-10 sm:px-10 md:grid-cols-[1.25fr_1fr] md:pt-0">
             <div className="md:py-16">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-sky-blue">{menu.kind}</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-rose">{menu.kind}</p>
               <h3 className="mt-3 font-display text-3xl sm:text-5xl">{menu.name}</h3>
               <p className="mt-4 max-w-md text-lg text-white/85">{menu.summary}</p>
               <div className="mt-5">
@@ -184,7 +186,7 @@ export function MoreProducts() {
       </Reveal>
       {small.map(({ product, photo, free }, i) => (
         <Reveal key={product.slug} loop from={i ? "right" : "left"}>
-          <Panel photo={photo} shade="bg-gradient-to-t from-black via-black/70 to-black/30">
+          <Panel photo={photo} shade="bg-gradient-to-t from-night-deep via-night-deep/75 to-wine/30">
             <div className="flex h-full flex-col p-6 sm:p-10">
               <div className="float mx-auto mb-10 mt-2 w-64 max-w-full sm:w-72" style={{ "--r": i ? "3deg" : "-4deg" } as CSSProperties}>
                 <Morph name={`product-${product.slug}`}>
@@ -193,7 +195,7 @@ export function MoreProducts() {
                   </div>
                 </Morph>
               </div>
-              <p className="mt-auto text-sm font-semibold uppercase tracking-[0.18em] text-sky-blue">{product.kind}</p>
+              <p className="mt-auto text-sm font-semibold uppercase tracking-[0.18em] text-rose">{product.kind}</p>
               <h3 className="mt-2 font-display text-3xl">{product.name}</h3>
               <p className="mt-3 text-white/85">{product.summary}</p>
               <div className="mt-4">
@@ -211,13 +213,13 @@ export function MoreProducts() {
 export function BookletBand() {
   return (
     <Container>
-      <Reveal className="relative grid items-center gap-8 rounded-[2rem] border border-border bg-card p-7 sm:grid-cols-[1fr_auto] sm:p-12">
+      <Reveal className="relative grid items-center gap-8 rounded-[2rem] border border-border bg-card p-7 shadow-[0_24px_60px_-40px_var(--warm-shadow)] sm:grid-cols-[1fr_auto] sm:p-12">
         <div>
           <h2 className="text-3xl sm:text-4xl">TapFX Booklet</h2>
           <p className="mt-3 max-w-xl text-lg text-muted-foreground">
             Every card, its features and its price in one short read. Open it on your phone or download the PDF.
           </p>
-          <LinkButton href="/booklet" className="mt-6 h-12 px-6 text-base">
+          <LinkButton href="/booklet" arrow className="mt-6 h-12 px-6 text-base">
             Open booklet
           </LinkButton>
         </div>
@@ -233,16 +235,16 @@ function BookDrawing() {
     <svg viewBox="0 0 220 160" aria-hidden className="mx-auto h-40 w-56">
       <ellipse cx="110" cy="146" rx="88" ry="8" fill="var(--primary)" opacity="0.14" />
       <g transform="translate(24 18) skewY(6)">
-        <path d={page} fill="var(--deep-blue)" />
+        <path d={page} fill="var(--wine)" />
         <path d="M14 20h46M14 32h34" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
-        <rect x="14" y="58" width="58" height="40" rx="6" fill="var(--sky-blue)" />
+        <rect x="14" y="58" width="58" height="40" rx="6" fill="var(--rose)" />
       </g>
       <g transform="translate(110 27) skewY(-6)">
-        <path d={page} fill="#fff" stroke="var(--blue-pale)" />
+        <path d={page} fill="#fff" stroke="var(--blush)" />
         {[0, 1, 2].map((n) => (
           <g key={n} transform={`translate(12 ${16 + n * 33})`}>
-            <rect width="20" height="24" rx="3" fill="var(--electric-blue)" opacity={1 - n * 0.25} />
-            <path d="M28 6h34M28 16h22" stroke="var(--blue-pale)" strokeWidth="5" strokeLinecap="round" />
+            <rect width="20" height="24" rx="3" fill="var(--crimson)" opacity={1 - n * 0.25} />
+            <path d="M28 6h34M28 16h22" stroke="var(--blush)" strokeWidth="5" strokeLinecap="round" />
           </g>
         ))}
       </g>

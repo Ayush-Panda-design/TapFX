@@ -5,7 +5,7 @@ const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ")
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "glass";
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
+  primary: "btn-crimson bg-primary text-primary-foreground hover:bg-primary-hover",
   secondary: "bg-card text-foreground border border-border hover:bg-muted",
   ghost: "text-foreground hover:bg-muted",
   danger: "bg-danger-soft text-danger border border-danger/30 hover:bg-danger/10",
@@ -13,7 +13,7 @@ const VARIANTS: Record<Variant, string> = {
   glass: "border border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20",
 };
 const BASE =
-  "press inline-flex items-center justify-center gap-2 rounded-xl px-4 h-10 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none cursor-pointer";
+  "press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 h-10 text-sm font-medium disabled:opacity-50 disabled:pointer-events-none cursor-pointer";
 
 export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return <button {...p} className={cx(BASE, VARIANTS[variant], className)} />;
@@ -22,18 +22,30 @@ export function Button({ variant = "primary", className, ...p }: ButtonHTMLAttri
 export function LinkButton({
   href,
   variant = "primary",
+  arrow,
   className,
   children,
 }: {
   href: string;
   variant?: Variant;
+  /** An arrow that moves on when the pointer is on the button. */
+  arrow?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <Link href={href} className={cx(BASE, VARIANTS[variant], className)}>
       {children}
+      {arrow && <ArrowIcon />}
     </Link>
+  );
+}
+
+export function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="arrow size-[1.2em] shrink-0">
+      <path d="M4 12h16M14 6l6 6-6 6" />
+    </svg>
   );
 }
 

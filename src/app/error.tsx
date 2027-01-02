@@ -15,7 +15,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         <p className="mt-2 text-muted-foreground">Sorry, this page could not be shown. Check your internet connection and try again.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button onClick={() => retry()}>Try again</Button>
-          <Link href="/" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">
+          <Link href="/" className="inline-flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">
             {BRAND.name} home
           </Link>
         </div>

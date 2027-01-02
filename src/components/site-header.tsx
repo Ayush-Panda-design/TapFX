@@ -7,6 +7,7 @@ import { homeFor } from "@/lib/roles";
 import { getUser } from "@/lib/session";
 import { MobileMenu } from "./mobile-menu";
 import { CurrentNavLinks, NavList } from "./nav-links";
+import { Curve } from "./scene";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, LinkButton } from "./ui";
 
@@ -48,8 +49,9 @@ export const NAV_LINKS = [
  */
 export function SiteHeader() {
   return (
-    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur-lg">
-      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    // A floating bar: the page's background runs on behind it (see .scene and .stage-top in motion.css).
+    <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-20 px-3 pt-3 sm:px-6">
+      <div className="floating-bar relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-1 rounded-full px-2 sm:gap-2 sm:pl-7 sm:pr-3">
         <div className="flex items-center gap-1">
           <MobileMenu links={NAV_LINKS} />
           <Logo />
@@ -59,7 +61,7 @@ export function SiteHeader() {
             <CurrentNavLinks links={NAV_LINKS.slice(1)} />
           </Suspense>
         </nav>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center sm:gap-1">
           <ThemeToggle />
           <Suspense fallback={<div className="h-10 w-36" aria-hidden />}>
             <HeaderNav />
@@ -76,21 +78,21 @@ async function HeaderNav() {
     <div className="flex items-center gap-1.5">
       {user ? (
         <>
-          <LinkButton href={homeFor(user.role)} variant="ghost" className="px-3">
+          <LinkButton href={homeFor(user.role)} variant="ghost" className="max-sm:px-2">
             My account
           </LinkButton>
           <form action={logout}>
-            <Button variant="secondary" type="submit" className="px-3">
+            <Button variant="secondary" type="submit" className="max-sm:px-3">
               Sign out
             </Button>
           </form>
         </>
       ) : (
         <>
-          <LinkButton href="/login" variant="ghost" className="px-3">
+          <LinkButton href="/login" variant="ghost" className="max-sm:px-3">
             Login
           </LinkButton>
-          <LinkButton href="/order" className="px-3">
+          <LinkButton href="/order" arrow className="h-11">
             Order
           </LinkButton>
         </>
@@ -132,7 +134,8 @@ const FOOTER_COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border/70 bg-muted/40">
+    <footer className="relative isolate mt-auto bg-sand pt-10 print:hidden sm:pt-[4.5rem]">
+      <Curve flip />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <p className="font-display text-lg">{BRAND.name}</p>

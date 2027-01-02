@@ -74,7 +74,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/admin/sale
                 </option>
               ))}
             </Select>
-            <button className="h-10 cursor-pointer rounded-xl border border-border px-4 text-sm font-medium hover:bg-muted">Filter</button>
+            <button className="h-10 cursor-pointer rounded-full border border-border px-4 text-sm font-medium hover:bg-muted">Filter</button>
           </form>
         </div>
         <div className="relative mt-3 overflow-x-auto">

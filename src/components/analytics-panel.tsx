@@ -92,7 +92,7 @@ export function AnalyticsPanel({ data, basePath }: { data: Analytics; basePath: 
               href={`${basePath}?range=${d}`}
               scroll={false}
               aria-current={data.days === d ? "page" : undefined}
-              className={`rounded-lg px-3 py-1 ${data.days === d ? "bg-primary-soft font-medium text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              className={`rounded-full px-3 py-1 ${data.days === d ? "bg-primary-soft font-medium text-primary" : "text-muted-foreground hover:text-foreground"}`}
             >
               {d} days
             </Link>

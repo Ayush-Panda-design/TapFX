@@ -7,7 +7,8 @@ import { formatRupees, MASTER_DESIGNS, type Product, type ProductImage } from "@
 import { Morph } from "./motion/page-main";
 import { Reveal } from "./motion/reveal";
 import { Tilt } from "./motion/tilt";
-import { Card, LinkButton } from "./ui";
+import { Curve } from "./scene";
+import { ArrowIcon, Card, LinkButton } from "./ui";
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -35,18 +36,19 @@ export function CardFan({ className }: { className?: string }) {
   );
 }
 
-/** The dark top of a public page. `fan` adds the three cards on a computer. */
-export function PageIntro({ eyebrow, title, fan, children }: { eyebrow?: string; title: string; fan?: boolean; children?: ReactNode }) {
+/** A section's title with its crimson line, which draws itself. */
+export function SectionHead({ title, intro, action }: { title: string; intro?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="stage mb-8">
-      <div aria-hidden className="stage-dots" />
-      <Container className={cx("pb-12 pt-12 sm:pb-16 sm:pt-20", fan && "relative lg:pr-[26rem]")}>
-        {fan && <CardFan className="!absolute bottom-0 right-6 top-0 hidden w-96 lg:block" />}
-        {eyebrow && <p className="text-sm font-semibold uppercase tracking-[0.18em] text-sky-blue">{eyebrow}</p>}
-        <h1 className="mt-3 max-w-3xl text-balance text-4xl leading-tight sm:text-6xl">{title}</h1>
-        {children && <div className="mt-5 max-w-2xl text-lg text-muted-foreground">{children}</div>}
-      </Container>
-    </div>
+    <Reveal className="flex flex-wrap items-end justify-between gap-5">
+      <div>
+        <h2 className="flex items-center gap-4 text-balance text-3xl sm:gap-6 sm:text-[2.6rem] sm:leading-tight">
+          <span aria-hidden className="title-line h-[3px] w-8 shrink-0 rounded-full sm:w-16" />
+          {title}
+        </h2>
+        {intro && <div className="mt-3 max-w-2xl text-lg text-muted-foreground sm:pl-[5.5rem]">{intro}</div>}
+      </div>
+      {action}
+    </Reveal>
   );
 }
 
@@ -55,24 +57,29 @@ export function Section({
   title,
   intro,
   muted,
+  joined,
   children,
 }: {
   id?: string;
   title?: string;
   intro?: ReactNode;
+  /** On the darker cream, with wavy edges. */
   muted?: boolean;
+  /** The part above already ends in this colour: no wave on top. */
+  joined?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cx("scroll-mt-20 py-14 sm:py-20", muted && "border-y border-border/70 bg-muted/50")}>
+    <section id={id} className={cx("scroll-mt-20", muted ? cx("relative isolate bg-sand pb-20 sm:pb-32", joined ? "pt-10" : "pt-20 sm:pt-32") : "py-14 sm:py-20")}>
+      {muted && (
+        <>
+          {!joined && <Curve flip />}
+          <Curve />
+        </>
+      )}
       <Container>
-        {(title || intro) && (
-          <Reveal>
-            {title && <h2 className="text-balance text-3xl sm:text-[2.6rem] sm:leading-tight">{title}</h2>}
-            {intro && <div className="mt-3 max-w-2xl text-lg text-muted-foreground">{intro}</div>}
-          </Reveal>
-        )}
-        <div className={cx(title || intro ? "mt-9" : undefined)}>{children}</div>
+        {title && <SectionHead title={title} intro={intro} />}
+        <div className={title ? "mt-9" : undefined}>{children}</div>
       </Container>
     </section>
   );
@@ -160,7 +167,7 @@ export function MagicCardMock({ className }: { className?: string }) {
           <p className="whitespace-nowrap text-[5cqw] text-white/80">Your colours · Your links</p>
         </div>
         <div className="flex w-full items-center justify-center gap-[6cqw]">
-          <div className="grid size-[38cqw] place-items-center rounded-[4cqw] bg-white text-[6cqw] font-semibold text-deep-blue">
+          <div className="grid size-[38cqw] place-items-center rounded-[4cqw] bg-white text-[6cqw] font-semibold text-wine">
             <span className="hidden print:inline">QR</span>
             {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG of our own */}
             <img src="/sample-qr.svg" alt="" className="w-full p-[3cqw] print:hidden" />
@@ -202,8 +209,9 @@ export function CheckList({ items, className }: { items: string[]; className?: s
 /** A product tile: photo, name, price and the two actions every product has (details and order). */
 export function ProductCard({ product, showDetails = true }: { product: Product; showDetails?: boolean }) {
   return (
-    <Card className="group flex h-full flex-col overflow-hidden rounded-3xl p-5 transition-[box-shadow,border-color] duration-300 hover:border-primary/50 hover:shadow-[0_24px_60px_-24px_var(--electric-blue)]">
-      <div className="grid h-80 place-items-center rounded-2xl bg-gradient-to-b from-muted to-transparent p-5">
+    <Card className="group flex h-full flex-col overflow-hidden rounded-[2rem] p-5 shadow-[0_20px_50px_-36px_var(--warm-shadow)] transition-[box-shadow,transform] duration-500 hover:-translate-y-1.5 hover:shadow-[0_36px_60px_-30px_var(--warm-shadow)]">
+      <div className="relative isolate grid h-80 place-items-center overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-sand to-muted p-5">
+        <span aria-hidden className="glow-disc absolute -bottom-16 -right-12 -z-10 size-52 rounded-full transition-transform duration-700 group-hover:scale-125" />
         <Tilt className={product.image && product.image.width > product.image.height ? "w-full max-w-64" : "w-[11.5rem]"}>
           <Morph name={`product-${product.slug}`}>
             <div className="shine rounded-2xl shadow-xl">
@@ -219,7 +227,7 @@ export function ProductCard({ product, showDetails = true }: { product: Product;
         <Price product={product} />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <LinkButton href={`/order?product=${product.slug}`} className="flex-1">
+        <LinkButton href={`/order?product=${product.slug}`} arrow className="flex-1">
           Order now
         </LinkButton>
         {showDetails && (
@@ -237,8 +245,8 @@ export function Steps({ steps }: { steps: { title: string; text: string }[] }) {
   return (
     <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
       {steps.map((s, i) => (
-        <Reveal as="li" key={s.title} delay={i * 90} className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 sm:block sm:p-5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-gradient font-display text-white shadow-[0_6px_18px_-4px_var(--electric-blue)]">
+        <Reveal as="li" key={s.title} delay={i * 90} className="flex items-center gap-4 rounded-3xl border border-border bg-card p-4 shadow-[0_18px_40px_-34px_var(--warm-shadow)] sm:block sm:p-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-gradient font-display text-white shadow-[0_8px_18px_-6px_var(--glow)]">
             {i + 1}
           </span>
           <div>
@@ -253,7 +261,7 @@ export function Steps({ steps }: { steps: { title: string; text: string }[] }) {
 
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <Reveal className="divide-y divide-border rounded-3xl border border-border bg-card">
+    <Reveal className="divide-y divide-border rounded-[2rem] border border-border bg-card shadow-[0_20px_50px_-36px_var(--warm-shadow)]">
       {items.map((f) => (
         <details key={f.q} className="faq group p-5 sm:px-7">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
@@ -275,15 +283,19 @@ export function CtaBand({ title, text, href = "/order", label = "Order now", ima
     <section className="py-12 sm:py-16">
       <Container>
         <Reveal from="zoom" loop>
-          <div className="relative isolate grid items-center gap-4 overflow-hidden rounded-[2rem] bg-brand-gradient px-7 pt-10 text-white sm:grid-cols-[1.2fr_1fr] sm:px-12 sm:pt-0">
+          <div className="relative isolate grid items-center gap-4 overflow-hidden rounded-[2.5rem] bg-brand-gradient px-7 pt-10 text-white sm:grid-cols-[1.2fr_1fr] sm:px-12 sm:pt-0">
+            <svg aria-hidden viewBox="0 0 1000 400" preserveAspectRatio="none" className="absolute inset-0 -z-10 size-full">
+              <path d="M560 400C640 260 660 120 820 0h180v400z" fill="#fff" opacity="0.08" className="sway" />
+              <path d="M0 330c180-70 360 40 560 10s300-60 440-20v80H0z" fill="#fff" opacity="0.06" className="sway-slow" />
+            </svg>
             <div className="sm:py-16">
               <h2 className="text-balance text-3xl leading-tight sm:text-5xl">{title}</h2>
               <p className="mt-4 max-w-md text-lg text-white/85">{text}</p>
               <Link
                 href={href}
-                className="press mt-7 inline-flex h-13 items-center rounded-xl bg-white px-8 font-semibold text-deep-blue shadow-lg hover:bg-mist"
+                className="press mt-7 inline-flex h-13 items-center gap-2.5 rounded-full bg-white px-8 font-semibold text-wine shadow-lg hover:bg-petal"
               >
-                {label}
+                {label} <ArrowIcon />
               </Link>
             </div>
             {image ? (

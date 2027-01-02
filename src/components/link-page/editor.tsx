@@ -565,7 +565,7 @@ function LinkForm({
       </label>
       <div className="flex flex-wrap gap-2">
         {href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-foreground px-4 text-sm font-medium text-background">
+          <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-foreground px-4 text-sm font-medium text-background">
             Test link
           </a>
         ) : (

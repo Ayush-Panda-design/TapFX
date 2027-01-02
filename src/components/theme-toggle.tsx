@@ -3,9 +3,11 @@
 export function ThemeToggle() {
   function toggle() {
     const root = document.documentElement;
-    const current = root.dataset.theme ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    const next = current === "dark" ? "light" : "dark";
-    root.dataset.theme = next;
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    const apply = () => void (root.dataset.theme = next);
+    // The colours fade over, unless the browser can't or the visitor wants less movement.
+    if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply).ready.catch(() => {});
+    else apply();
     try {
       localStorage.setItem("theme", next);
     } catch {
@@ -19,7 +21,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label="Toggle light and dark theme"
       title="Toggle theme"
-      className="grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="grid size-10 shrink-0 place-items-center rounded-full max-sm:w-9 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     >
       <svg className="theme-sun size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
         <circle cx="12" cy="12" r="4" />

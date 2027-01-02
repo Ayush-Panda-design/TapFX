@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageMain } from "@/components/motion/page-main";
 import { Reveal } from "@/components/motion/reveal";
 import { Suspense } from "react";
-import { PageIntro, Price, ProductCard, ProductVisual, Section } from "@/components/marketing";
+import { Price, ProductCard, ProductVisual, Section } from "@/components/marketing";
+import { PageIntro } from "@/components/stands";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Card, LinkButton } from "@/components/ui";
 import { ContactButtons, hasContact } from "@/components/contact-buttons";
@@ -25,7 +26,7 @@ export default function OrderPage({ searchParams }: { searchParams: SearchParams
     <>
       <SiteHeader />
       <PageMain>
-        <PageIntro eyebrow="Order" title="Order your TapFX card" fan>
+        <PageIntro eyebrow="Order" title="Order your *TapFX card*" cards>
           Choose a card, add your details and pay online. We print it, write the NFC chip and deliver it to you.
         </PageIntro>
 
@@ -62,7 +63,7 @@ async function Chosen({ searchParams }: { searchParams: SearchParams }) {
   // Only known product slugs are used; anything else is ignored.
   const product = typeof raw === "string" ? productBySlug(raw) : undefined;
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+    <section className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
       <Card className="grid gap-6 p-6 sm:grid-cols-[8rem_1fr] sm:p-8">
         {product ? (
           <div className="w-28 sm:w-32">
@@ -81,7 +82,7 @@ async function Chosen({ searchParams }: { searchParams: SearchParams }) {
           )}
           {product ? (
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <LinkButton href={`/checkout?product=${product.slug}`} className="h-12 px-7 text-base">
+              <LinkButton href={`/checkout?product=${product.slug}`} arrow className="h-12 px-7 text-base">
                 Continue to checkout
               </LinkButton>
               <span className="text-sm text-muted-foreground">Log in with your email, add your details and pay online.</span>
